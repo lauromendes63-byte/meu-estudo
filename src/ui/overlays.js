@@ -109,8 +109,10 @@ export function askConfirmation({
   danger = true
 } = {}) {
   const dlg = document.getElementById('modal-confirm');
-  const titleEl = document.getElementById('confirm-modal-title');
-  const msgEl = document.getElementById('confirm-modal-message');
+  const titleEl =
+    document.getElementById('confirm-title') || document.getElementById('confirm-modal-title');
+  const msgEl =
+    document.getElementById('confirm-message') || document.getElementById('confirm-modal-message');
   const cancelBtn = document.getElementById('btn-confirm-cancel');
   const okBtn = document.getElementById('btn-confirm-ok');
 
@@ -127,7 +129,7 @@ export function askConfirmation({
   msgEl.textContent = message;
   cancelBtn.textContent = cancelLabel;
   okBtn.textContent = confirmLabel;
-  okBtn.className = danger ? 'btn-danger-solid' : 'btn-primary';
+  okBtn.className = danger ? 'btn-danger' : 'btn-primary';
   dlg.returnValue = '';
 
   return new Promise((resolve) => {

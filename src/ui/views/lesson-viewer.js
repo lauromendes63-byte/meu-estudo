@@ -1,34 +1,33 @@
-import { clearChildren, el } from '../dom.js';
-import { formatDateDisplay } from '../../domain/dates.js';
+import { clearChildren, createSquircleNode, el } from '../dom.js';
 import { buildNotesFragment } from '../../domain/notes-parser.js';
-import { REVIEW_STAGES } from '../../domain/study-engine.js';
+import { formatDateDisplay } from '../../domain/dates.js';
+import { getMedicalIconSvg } from '../../icons/medical-icons.js';
+import { getColorConfig } from '../../icons/palette.js';
 import { askConfirmation, wireDialogBackdropDismiss } from '../overlays.js';
 import { attachSheetDrag } from '../gestures.js';
-import { showToast, triggerCelebration, vibrate } from '../feedback.js';
+import { showToast, vibrate } from '../feedback.js';
 
-const STAGE_TITLES = {
-  d1: 'D+1',
-  d7: 'D+7',
-  d30: 'D+30'
-};
-
-export function createLessonViewer({ engine, router, onEditLesson, onOpenModuleDetail }) {
-  const dlg = document.getElementById('modal-view-lesson');
+export function createLessonViewer({ engine, router, onEditLesson }) {
+  const dlg = document.getElementById('modal-lesson-view');
   const dragSurface = dlg?.querySelector('.dialog-card');
   const dragHandle = dlg?.querySelector('[data-dialog-drag]');
-  const btnClose = document.getElementById('btn-close-view-lesson');
-  const badgeEl = document.getElementById('view-lesson-badge');
-  const modTagBtn = document.getElementById('view-lesson-module-tag');
-  const titleEl = document.getElementById('view-lesson-title');
-  const toggleBtn = document.getElementById('view-lesson-toggle-status');
-  const scheduleGrid = document.getElementById('view-lesson-schedule-grid');
-  const notesContentEl = document.getElementById('view-lesson-notes-content');
-  const btnEdit = document.getElementById('btn-edit-lesson-trigger');
-  const btnDelete = document.getElementById('btn-delete-lesson-trigger');
+  const btnClose = document.getElementById('btn-close-lesson-view');
 
-  let viewingLessonId = null;
+  const squircleHost = document.getElementById('view-lesson-squircle');
+  const kickerEl = document.getElementById('view-lesson-kicker');
+  const titleEl = document.getElementById('view-lesson-title');
+  const badgesEl = document.getElementById('view-lesson-badges');
+  const reviewsEl = document.getElementById('view-lesson-reviews');
+  const notesEl = document.getElementById('view-lesson-notes');
+
+  const btnToggleStudied = document.getElementById('btn-view-toggle-studied');
+  const btnEdit = document.getElementById('btn-view-edit-lesson');
+  const btnDelete = document.getElementById('btn-view-delete-lesson');
+
+  let currentLessonId = null;
 
   async function close() {
+    currentLessonId = null;
     await router.closeDialogOverlay(dlg);
   }
 
@@ -36,149 +35,149 @@ export function createLessonViewer({ engine, router, onEditLesson, onOpenModuleD
   btnClose?.addEventListener('click', close);
   attachSheetDrag({ surface: dragSurface, handle: dragHandle, onDismiss: close });
 
-  function renderCurrentLesson() {
-    if (!viewingLessonId) return;
-    const lesson = engine.getLesson(viewingLessonId);
-    if (!lesson) {
-      close();
-      return;
-    }
-
-    const mod = engine.getModule(lesson.moduleId);
-    const numStr = `Aula ${String(lesson.number).padStart(2, '0')}`;
-    const todayStr = engine.getTodayStr();
-
-    if (badgeEl) badgeEl.textContent = numStr;
-    if (modTagBtn) modTagBtn.textContent = mod ? mod.name : 'Módulo';
-    if (titleEl) titleEl.textContent = lesson.title;
-
-    if (toggleBtn) {
-      toggleBtn.textContent = lesson.isStudied ? 'Estudada' : 'Marcar como estudada';
-      toggleBtn.className = lesson.isStudied
-        ? 'status-toggle-btn is-studied'
-        : 'status-toggle-btn';
-    }
-
-    if (scheduleGrid) {
-      clearChildren(scheduleGrid);
-      for (const stage of REVIEW_STAGES) {
-        const rev = lesson.reviews?.[stage];
-        let stateClass = '';
-        let dateText = '—';
-        let statusText = 'Pendente';
-
-        if (!lesson.isStudied || !rev) {
-          statusText = 'Aguardando';
-        } else {
-          dateText = formatDateDisplay(rev.dueDate);
-          if (rev.done) {
-            stateClass = 'is-done';
-            statusText = 'Feita';
-          } else if (rev.dueDate < todayStr) {
-            stateClass = 'is-overdue';
-            statusText = 'Atrasada';
-          } else if (rev.dueDate === todayStr) {
-            stateClass = 'is-today';
-            statusText = 'Hoje';
-          } else {
-            statusText = 'Agendada';
-          }
-        }
-
-        const stageBtn = el(
-          'button',
-          {
-            type: 'button',
-            className: `review-stage-btn ${stateClass}`.trim(),
-            disabled: !lesson.isStudied || !rev,
-            onClick: () => {
-              const res = engine.toggleReviewStage(lesson.id, stage);
-              if (!res) return;
-              vibrate(res.done ? [12, 22, 12] : 8);
-              if (res.done) triggerCelebration();
-              renderCurrentLesson();
-            }
-          },
-          el('div', {
-            className: 'tabular-nums',
-            style: 'font-size: 0.72rem; font-weight: 700;',
-            textContent: STAGE_TITLES[stage]
-          }),
-          el('div', {
-            className: 'tabular-nums',
-            style: 'font-size: 0.7rem; opacity: 0.85; margin-top: 2px;',
-            textContent: dateText
-          }),
-          el('div', {
-            style: 'font-size: 0.65rem; font-weight: 600; margin-top: 2px;',
-            textContent: statusText
-          })
-        );
-        scheduleGrid.appendChild(stageBtn);
-      }
-    }
-
-    if (notesContentEl) {
-      clearChildren(notesContentEl);
-      notesContentEl.appendChild(buildNotesFragment(document, lesson.notes || ''));
-    }
-  }
-
-  modTagBtn?.addEventListener('click', async () => {
-    const lesson = viewingLessonId ? engine.getLesson(viewingLessonId) : null;
-    if (!lesson) return;
-    await close();
-    onOpenModuleDetail?.(lesson.moduleId);
-  });
-
-  toggleBtn?.addEventListener('click', () => {
-    if (!viewingLessonId) return;
-    const res = engine.toggleLessonStudied(viewingLessonId);
-    if (!res) return;
-    if (res.isStudied) {
-      vibrate([12, 24, 14]);
-      triggerCelebration();
-      showToast({ message: 'Estudada — ciclos D+1/D+7/D+30 criados', undoFn: res.undo });
-    } else {
-      vibrate(8);
-      showToast({ message: 'Estudo desmarcado', undoFn: res.undo });
-    }
-    renderCurrentLesson();
-  });
-
   btnEdit?.addEventListener('click', async () => {
-    const targetId = viewingLessonId;
-    if (!targetId) return;
+    const id = currentLessonId;
+    if (!id) return;
     await close();
-    onEditLesson?.(targetId);
+    onEditLesson?.(id);
   });
 
   btnDelete?.addEventListener('click', async () => {
-    const lesson = viewingLessonId ? engine.getLesson(viewingLessonId) : null;
+    const lesson = engine.getLesson(currentLessonId);
     if (!lesson) return;
-
     const ok = await askConfirmation({
-      title: `Excluir "${lesson.title}"?`,
-      message: 'Esta ação remove a aula e seus ciclos de revisão.',
-      confirmLabel: 'Excluir Aula',
+      title: 'Excluir aula?',
+      message: `Remover “${lesson.title}” e suas anotações?`,
+      confirmLabel: 'Excluir',
       danger: true
     });
     if (ok) {
-      const deleted = engine.deleteLesson(lesson.id);
+      engine.deleteLesson(lesson.id);
+      vibrate([10, 20, 10]);
+      showToast('Aula removida');
       await close();
-      if (deleted) {
-        vibrate(14);
-        showToast({ message: 'Aula excluída', undoFn: deleted.undo });
-      }
     }
   });
 
+  btnToggleStudied?.addEventListener('click', () => {
+    const lesson = engine.getLesson(currentLessonId);
+    if (!lesson) return;
+    vibrate(12);
+    const res = engine.toggleLessonStudied(lesson.id);
+    if (res) {
+      showToast({
+        message: res.isStudied
+          ? 'Estudada · revisões D+1, D+7 e D+30 criadas'
+          : 'Aula voltou para a estudar',
+        undoFn: res.undo
+      });
+    }
+    render();
+  });
+
+  function render() {
+    const lesson = engine.getLesson(currentLessonId);
+    if (!lesson) return;
+
+    const mod = engine.getModule(lesson.moduleId);
+    const colorObj = getColorConfig(mod?.colorKey);
+
+    if (squircleHost) {
+      clearChildren(squircleHost);
+      squircleHost.appendChild(
+        createSquircleNode(getMedicalIconSvg(mod?.iconKey || 'heart'), colorObj, 'module-squircle--sm')
+      );
+    }
+
+    if (kickerEl) {
+      kickerEl.textContent = `${mod ? mod.name : 'Módulo'} · Aula ${String(lesson.number || 1).padStart(2, '0')}`;
+    }
+    if (titleEl) titleEl.textContent = lesson.title;
+
+    if (badgesEl) {
+      clearChildren(badgesEl);
+      badgesEl.appendChild(
+        el('span', {
+          className: lesson.isStudied ? 'pill-ok' : 'pill-warn',
+          textContent: lesson.isStudied ? 'Estudada' : 'A estudar'
+        })
+      );
+      if (lesson.examId) {
+        const ex = engine.getExam(lesson.examId);
+        if (ex) {
+          badgesEl.appendChild(el('span', { className: 'pill-neutral', textContent: `Prova: ${ex.name}` }));
+        }
+      }
+    }
+
+    if (btnToggleStudied) {
+      btnToggleStudied.textContent = lesson.isStudied ? 'Voltar para a estudar' : 'Marcar como estudada';
+    }
+
+    if (reviewsEl) {
+      clearChildren(reviewsEl);
+      if (lesson.isStudied && lesson.reviews) {
+        const stages = [
+          { key: 'd1', label: 'D+1' },
+          { key: 'd7', label: 'D+7' },
+          { key: 'd30', label: 'D+30' }
+        ];
+        const grid = el('div', { className: 'viewer-stages-grid' });
+        for (const st of stages) {
+          const rev = lesson.reviews[st.key];
+          if (!rev) continue;
+          const btn = el(
+            'button',
+            {
+              type: 'button',
+              className: `viewer-stage-btn ${rev.done ? 'is-done' : ''}`.trim(),
+              onClick: () => {
+                vibrate(10);
+                if (rev.done) {
+                  engine.toggleReviewStage(lesson.id, st.key);
+                  showToast(`Revisão ${st.label} reaberta`);
+                } else {
+                  const res = engine.completeReview(lesson.id, st.key);
+                  if (res) {
+                    showToast({ message: `Revisão ${st.label} concluída`, undoFn: res.undo });
+                  }
+                }
+                render();
+              }
+            },
+            el('strong', { textContent: rev.done ? `${st.label} ✓` : st.label }),
+            el('span', {
+              className: 'tabular-nums',
+              textContent: rev.done ? 'Concluída' : formatDateDisplay(rev.dueDate)
+            })
+          );
+          grid.appendChild(btn);
+        }
+        reviewsEl.appendChild(grid);
+      }
+    }
+
+    if (notesEl) {
+      clearChildren(notesEl);
+      if (lesson.notes && lesson.notes.trim()) {
+        notesEl.appendChild(buildNotesFragment(document, lesson.notes));
+      } else {
+        notesEl.appendChild(
+          el('p', {
+            style: 'font-size: 0.86rem; color: var(--ink-muted); padding: 8px 0;',
+            textContent: 'Sem anotações ainda. Toque em Editar para adicionar pontos-chave clínicos.'
+          })
+        );
+      }
+    }
+  }
+
   function open(lessonId) {
     if (!engine.getLesson(lessonId)) return;
-    viewingLessonId = lessonId;
-    renderCurrentLesson();
+    currentLessonId = lessonId;
+    render();
     router.openDialogOverlay(dlg);
   }
 
-  return { open, renderIfOpen: renderCurrentLesson };
+  return { open, render };
 }

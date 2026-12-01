@@ -44,9 +44,36 @@ export function el(tag, props = {}, ...children) {
 }
 
 export function createSquircleNode(iconKey, colorObj, sizeClass = '') {
+  const hue = colorObj?.hue ?? 222;
   return el('div', {
     className: `module-squircle ${sizeClass}`.trim(),
-    style: `background-color: ${colorObj.bg}; border-color: ${colorObj.border}; color: ${colorObj.hex};`,
+    style: `--h: ${hue}; color: ${colorObj?.ring || colorObj?.hex || '#162654'};`,
     innerHTML: iconKey
   });
+}
+
+export function createProgressRingNode({
+  ratio = 0,
+  size = 40,
+  strokeWidth = 4,
+  color = 'var(--acc)',
+  label = '',
+  className = ''
+}) {
+  const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+  const r = (size - strokeWidth) / 2;
+  const c = 2 * Math.PI * r;
+  const half = size / 2;
+  const offset = c * (1 - clamped);
+  const svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="--ring-color:${color}" aria-hidden="true"><circle cx="${half}" cy="${half}" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="${strokeWidth}"/><circle cx="${half}" cy="${half}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 ${half} ${half})"/></svg>`;
+
+  const box = el('div', {
+    className: `ring-box ${className}`.trim(),
+    style: `width: ${size}px; height: ${size}px;`
+  });
+  box.innerHTML = svg;
+  if (label !== '') {
+    box.appendChild(el('span', { className: 'ring-label tabular-nums', textContent: String(label) }));
+  }
+  return box;
 }

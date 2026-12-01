@@ -1,327 +1,438 @@
-import { clearChildren, createSquircleNode, el } from '../dom.js';
-import { getMedicalIconSvg, UI_ICONS } from '../../icons/medical-icons.js';
+import { clearChildren, createProgressRingNode, el } from '../dom.js';
 import { getColorConfig } from '../../icons/palette.js';
-import { formatDateDisplay } from '../../domain/dates.js';
+import { UI_ICONS } from '../../icons/medical-icons.js';
 import { askConfirmation } from '../overlays.js';
-import { reconcileKeyedList } from '../reconcile.js';
-import { showToast, triggerCelebration, vibrate } from '../feedback.js';
-
-const FILTER_DEFS = [
-  { key: 'all', label: 'Todas' },
-  { key: 'unstudied', label: 'A Estudar' },
-  { key: 'review', label: 'Revisar Hoje' },
-  { key: 'studied', label: 'Estudadas' }
-];
+import { showToast, vibrate } from '../feedback.js';
 
 export function createModuleDetailView({
   engine,
-  onBack,
+  router,
   onEditModule,
   onAddLesson,
-  onEditLesson,
   onViewLesson
 }) {
-  const summaryEl = document.getElementById('module-summary-card');
-  const filtersEl = document.getElementById('module-detail-filters');
-  const lessonsListEl = document.getElementById('module-lessons-list');
-
-  const btnBack = document.getElementById('btn-back-to-modules');
+  const btnBack = document.getElementById('btn-back-modulos');
+  const btnToggleReorder = document.getElementById('btn-toggle-reorder');
+  const reorderLabelEl = document.getElementById('detail-reorder-label');
+  const reorderBannerEl = document.getElementById('detail-reorder-banner');
+  const btnDoneReorder = document.getElementById('btn-done-reorder');
   const btnEditMod = document.getElementById('btn-edit-current-module');
   const btnDeleteMod = document.getElementById('btn-delete-current-module');
   const btnAddLesson = document.getElementById('btn-add-lesson-in-module');
 
-  btnBack?.addEventListener('click', () => onBack?.());
-  btnEditMod?.addEventListener('click', () => {
-    if (engine.state.currentModuleId) {
-      onEditModule?.(engine.state.currentModuleId);
-    }
-  });
-  btnDeleteMod?.addEventListener('click', async () => {
-    const mod = engine.getModule(engine.state.currentModuleId);
-    if (!mod) return;
-    const confirmed = await askConfirmation({
-      title: `Excluir "${mod.name}"?`,
-      message: 'As aulas deste módulo e seus vínculos exclusivos em provas serão removidos permanentemente.',
-      confirmLabel: 'Excluir Módulo',
-      danger: true
-    });
-    if (confirmed) {
-      engine.deleteModule(mod.id);
-      vibrate([15, 25, 15]);
-      showToast('Módulo removido');
-      onBack?.({ skipTransition: true });
-    }
-  });
-  btnAddLesson?.addEventListener('click', () => {
-    if (engine.state.currentModuleId) {
-      onAddLesson?.(engine.state.currentModuleId);
-    }
-  });
+  const ringHost = document.getElementById('detail-progress-ring');
+  const nameEl = document.getElementById('detail-module-name');
+  const summaryEl = document.getElementById('detail-module-summary');
+  const listEl = document.getElementById('detail-lessons-list');
 
-  function isLessonReviewDue(lesson, todayStr) {
-    if (!lesson.isStudied || !lesson.reviews) return false;
-    return Object.values(lesson.reviews).some((rev) => rev && !rev.done && rev.dueDate <= todayStr);
-  }
+  const filterAllCount = document.getElementById('filter-count-all');
+  const filterPendingCount = document.getElementById('filter-count-pending');
+  const filterStudiedCount = document.getElementById('filter-count-studied');
+  const filterBtns = Array.from(document.querySelectorAll('[data-lesson-filter]'));
 
-  function toggleFilter(nextFilter) {
-    engine.state.moduleLessonFilter =
-      engine.state.moduleLessonFilter === nextFilter && nextFilter !== 'all' ? 'all' : nextFilter;
-    vibrate(8);
+  // Inject icons
+  const backIc = document.getElementById('detail-back-icon');
+  if (backIc) backIc.innerHTML = UI_ICONS.chevronLeft;
+  const reorderIc = document.getElementById('detail-reorder-icon');
+  if (reorderIc) reorderIc.innerHTML = UI_ICONS.edit;
+  if (btnEditMod) btnEditMod.innerHTML = UI_ICONS.settings;
+  if (btnDeleteMod) btnDeleteMod.innerHTML = UI_ICONS.trash;
+
+  let isReordering = false;
+
+  function setReordering(next) {
+    isReordering = Boolean(next);
+    if (isReordering) {
+      engine.state.moduleLessonFilter = 'all';
+    }
     render();
   }
 
-  function renderSummary(mod, colorObj, prog) {
-    if (!summaryEl) return;
-    clearChildren(summaryEl);
+  btnBack?.addEventListener('click', () => {
+    isReordering = false;
+    vibrate(8);
+    router.closeModuleDetail();
+  });
 
-    const pendingBadges = [];
-    if (prog.pendingStudy > 0) {
-      pendingBadges.push(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'badge-pill badge-pill--warning',
-            onClick: () => toggleFilter('unstudied')
-          },
-          `${prog.pendingStudy} para estudar`
-        )
-      );
+  btnToggleReorder?.addEventListener('click', () => {
+    vibrate(8);
+    setReordering(!isReordering);
+  });
+
+  btnDoneReorder?.addEventListener('click', () => {
+    vibrate(8);
+    setReordering(false);
+  });
+
+  btnEditMod?.addEventListener('click', () => {
+    if (!engine.state.currentModuleId) return;
+    vibrate(8);
+    onEditModule?.(engine.state.currentModuleId);
+  });
+
+  btnDeleteMod?.addEventListener('click', async () => {
+    const mod = engine.getModule(engine.state.currentModuleId);
+    if (!mod) return;
+    const lessonCount = engine.state.lessons.filter((l) => l.moduleId === mod.id).length;
+    const ok = await askConfirmation({
+      title: `Excluir ${mod.name}?`,
+      message:
+        lessonCount > 0
+          ? `Isso removerá o módulo e suas ${lessonCount} aula${lessonCount > 1 ? 's' : ''}. Provas com outros módulos serão preservadas.`
+          : 'Este módulo será removido do seu caderno.',
+      confirmLabel: 'Excluir módulo',
+      danger: true
+    });
+    if (ok) {
+      isReordering = false;
+      engine.deleteModule(mod.id);
+      vibrate([12, 24, 12]);
+      showToast(`${mod.name} removido`);
+      router.closeModuleDetail();
     }
-    if (prog.pendingReviews > 0) {
-      pendingBadges.push(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'badge-pill badge-pill--danger',
-            onClick: () => toggleFilter('review')
-          },
-          el('span', { className: 'badge-dot', 'aria-hidden': 'true' }),
-          `${prog.pendingReviews} revisar hoje`
-        )
-      );
-    }
+  });
 
-    summaryEl.append(
-      el(
-        'div',
-        { className: 'summary-head' },
-        createSquircleNode(getMedicalIconSvg(mod.iconKey), colorObj, 'module-squircle--lg'),
-        el(
-          'div',
-          { className: 'summary-info' },
-          el('h2', { className: 'summary-title', textContent: mod.name }),
-          el('p', {
-            className: 'summary-subtitle tabular-nums',
-            textContent: `${prog.studiedCount} de ${prog.totalCount} aulas estudadas`
-          }),
-          pendingBadges.length > 0
-            ? el('div', { className: 'module-card-meta', style: 'margin-top: 6px;' }, ...pendingBadges)
-            : null
-        ),
-        el('span', {
-          className: 'summary-pct',
-          style: `color: ${colorObj.text};`,
-          textContent: `${prog.percent}%`
-        })
-      ),
-      el(
-        'div',
-        { className: 'module-progress-track', style: 'margin-top: 12px;' },
-        el('div', {
-          className: 'module-progress-fill',
-          style: `width: ${prog.percent}%; background-color: ${colorObj.hex};`
-        })
-      )
-    );
-  }
+  btnAddLesson?.addEventListener('click', () => {
+    if (!engine.state.currentModuleId) return;
+    vibrate(10);
+    onAddLesson?.(engine.state.currentModuleId);
+  });
 
-  function renderFilters(lessons, todayStr) {
-    if (!filtersEl) return;
-    clearChildren(filtersEl);
-
-    const counts = {
-      all: lessons.length,
-      unstudied: lessons.filter((l) => !l.isStudied).length,
-      review: lessons.filter((l) => isLessonReviewDue(l, todayStr)).length,
-      studied: lessons.filter((l) => l.isStudied).length
-    };
-
-    for (const def of FILTER_DEFS) {
-      const isActive = engine.state.moduleLessonFilter === def.key;
-      const chip = el(
-        'button',
-        {
-          type: 'button',
-          className: `filter-chip ${isActive ? 'is-active' : ''}`,
-          onClick: () => toggleFilter(def.key)
-        },
-        el('span', { textContent: def.label }),
-        el('span', { className: 'tabular-nums', style: 'opacity: 0.8;', textContent: String(counts[def.key]) })
-      );
-      filtersEl.appendChild(chip);
-    }
-  }
-
-  function createLessonRowNode() {
-    return el('article', {
-      className: 'lesson-card'
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.lessonFilter || 'all';
+      if (isReordering && filter !== 'all') {
+        isReordering = false;
+      }
+      engine.state.moduleLessonFilter = filter;
+      vibrate(6);
+      render();
     });
   }
 
-  function patchLessonRowNode(row, lesson, colorObj, todayStr) {
-    const dueNow = isLessonReviewDue(lesson, todayStr);
-    const numStr = `Aula ${String(lesson.number).padStart(2, '0')}`;
+  function attachVerticalDragReorder(cardEl, moduleId) {
+    let draggedRow = null;
+    let pointerId = null;
+    let startY = 0;
+    let moved = false;
 
-    clearChildren(row);
-
-    const metaChildren = [
-      el('span', {
-        className: 'lesson-num-tag',
-        style: `background-color: ${colorObj.bg}; color: ${colorObj.text}; border-color: ${colorObj.border};`,
-        textContent: numStr
-      })
-    ];
-
-    if (dueNow) {
-      metaChildren.push(
-        el(
-          'span',
-          { className: 'badge-pill badge-pill--danger' },
-          el('span', { className: 'badge-dot', 'aria-hidden': 'true' }),
-          'Revisar hoje'
-        )
-      );
-    } else if (lesson.isStudied && lesson.studiedAt) {
-      metaChildren.push(
-        el('span', {
-          className: 'badge-pill badge-pill--neutral tabular-nums',
-          textContent: formatDateDisplay(lesson.studiedAt)
-        })
-      );
+    function refreshLiveNumbers() {
+      const rows = Array.from(cardEl.querySelectorAll('.lesson-row'));
+      rows.forEach((row, idx) => {
+        const numEl = row.querySelector('.lesson-num');
+        if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
+        const upBtn = row.querySelector('[data-move-dir="-1"]');
+        const downBtn = row.querySelector('[data-move-dir="1"]');
+        if (upBtn) upBtn.disabled = idx === 0;
+        if (downBtn) downBtn.disabled = idx === rows.length - 1;
+      });
     }
 
-    const mainCol = el(
-      'div',
-      { className: 'lesson-card-main' },
-      el('div', { className: 'lesson-meta-row' }, ...metaChildren),
-      el(
-        'h4',
-        { className: 'lesson-title' },
-        el('button', {
-          type: 'button',
-          className: 'card-open-trigger',
-          'aria-label': `Abrir ${numStr}: ${lesson.title}`,
-          textContent: lesson.title,
-          onClick: () => onViewLesson?.(lesson.id)
-        })
-      ),
-      lesson.notes
-        ? el('p', { className: 'lesson-preview', textContent: lesson.notes.replace(/\n+/g, ' ') })
-        : null
-    );
+    function onPointerMove(e) {
+      if (!draggedRow || e.pointerId !== pointerId) return;
+      const dy = e.clientY - startY;
+      if (Math.abs(dy) > 3) moved = true;
+      draggedRow.style.transform = `translate3d(0, ${dy}px, 0)`;
 
-    const editBtn = el('button', {
-      type: 'button',
-      className: 'icon-btn-sm touch-target',
-      'aria-label': `Editar ${numStr}`,
-      title: 'Editar aula',
-      innerHTML: UI_ICONS.edit,
-      onClick: (event) => {
-        event.stopPropagation();
-        onEditLesson?.(lesson.id);
+      const rect = draggedRow.getBoundingClientRect();
+      const centerY = rect.top + rect.height / 2;
+
+      const prev = draggedRow.previousElementSibling;
+      if (prev && prev.classList.contains('lesson-row')) {
+        const prevRect = prev.getBoundingClientRect();
+        if (centerY < prevRect.top + prevRect.height / 2) {
+          cardEl.insertBefore(draggedRow, prev);
+          startY -= prevRect.height;
+          draggedRow.style.transform = `translate3d(0, ${e.clientY - startY}px, 0)`;
+          vibrate(6);
+          refreshLiveNumbers();
+          return;
+        }
+      }
+
+      const next = draggedRow.nextElementSibling;
+      if (next && next.classList.contains('lesson-row')) {
+        const nextRect = next.getBoundingClientRect();
+        if (centerY > nextRect.top + nextRect.height / 2) {
+          cardEl.insertBefore(next, draggedRow);
+          startY += nextRect.height;
+          draggedRow.style.transform = `translate3d(0, ${e.clientY - startY}px, 0)`;
+          vibrate(6);
+          refreshLiveNumbers();
+        }
+      }
+    }
+
+    function finishDrag(e) {
+      if (!draggedRow || (e && e.pointerId !== pointerId)) return;
+      const row = draggedRow;
+      row.classList.remove('is-dragging');
+      row.style.transform = '';
+      try {
+        row.releasePointerCapture(pointerId);
+      } catch {
+        // Ignore if pointer capture already released
+      }
+
+      draggedRow = null;
+      pointerId = null;
+
+      if (moved) {
+        const orderedIds = Array.from(cardEl.querySelectorAll('.lesson-row')).map(
+          (r) => r.dataset.lessonId
+        );
+        const res = engine.reorderModuleLessons(moduleId, orderedIds);
+        if (res) {
+          showToast({ message: 'Ordem das aulas atualizada', undoFn: res.undo });
+        }
+      }
+    }
+
+    cardEl.addEventListener('pointerdown', (e) => {
+      if (!isReordering) return;
+      if (e.target.closest('button')) return;
+      const row = e.target.closest('.lesson-row');
+      if (!row) return;
+
+      e.preventDefault();
+      draggedRow = row;
+      pointerId = e.pointerId;
+      startY = e.clientY;
+      moved = false;
+      row.classList.add('is-dragging');
+      vibrate(8);
+      try {
+        row.setPointerCapture(pointerId);
+      } catch {
+        // Ignore capture failure on synthetic events
       }
     });
 
-    const toggleBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: `status-toggle-btn touch-target ${lesson.isStudied ? 'is-studied' : ''}`,
-        'aria-label': lesson.isStudied ? `Desmarcar estudo de ${numStr}` : `Marcar ${numStr} como estudada`,
-        onClick: (event) => {
-          event.stopPropagation();
-          const res = engine.toggleLessonStudied(lesson.id);
-          if (!res) return;
-          if (res.isStudied) {
-            vibrate([12, 24, 14]);
-            triggerCelebration();
-            showToast({
-              message: `${numStr} concluída — ciclos D+1/D+7/D+30 agendados`,
-              undoFn: res.undo
-            });
-          } else {
-            vibrate(10);
-            showToast({
-              message: `${numStr} marcada como pendente`,
-              undoFn: res.undo
-            });
-          }
-        }
-      },
-      lesson.isStudied
-        ? el('span', { innerHTML: UI_ICONS.check, style: 'width: 14px; height: 14px; display: inline-flex;' })
-        : null,
-      el('span', { textContent: lesson.isStudied ? 'Estudada' : 'Estudar' })
-    );
-
-    row.append(mainCol, el('div', { className: 'lesson-card-actions' }, editBtn, toggleBtn));
+    cardEl.addEventListener('pointermove', onPointerMove);
+    cardEl.addEventListener('pointerup', finishDrag);
+    cardEl.addEventListener('pointercancel', finishDrag);
   }
 
   function render() {
-    const moduleId = engine.state.currentModuleId;
-    if (!moduleId) return;
-
-    const mod = engine.getModule(moduleId);
+    const mod = engine.getModule(engine.state.currentModuleId);
     if (!mod) return;
 
     const colorObj = getColorConfig(mod.colorKey);
-    const prog = engine.getModuleProgress(mod.id);
-    const todayStr = engine.getTodayStr();
+    const allLessons = engine.state.lessons
+      .filter((l) => l.moduleId === mod.id)
+      .sort((a, b) => (a.number || 0) - (b.number || 0) || (a.createdAt || 0) - (b.createdAt || 0));
 
-    renderSummary(mod, colorObj, prog);
-    renderFilters(prog.lessons, todayStr);
+    if (allLessons.length < 2 && isReordering) {
+      isReordering = false;
+    }
 
-    if (!lessonsListEl) return;
+    const studiedCount = allLessons.filter((l) => l.isStudied).length;
+    const pendingCount = allLessons.length - studiedCount;
+    const ratio = allLessons.length > 0 ? studiedCount / allLessons.length : 0;
+    const pct = Math.round(ratio * 100);
 
-    const filter = engine.state.moduleLessonFilter || 'all';
-    const visibleLessons = prog.lessons.filter((lesson) => {
-      if (filter === 'unstudied') return !lesson.isStudied;
-      if (filter === 'studied') return Boolean(lesson.isStudied);
-      if (filter === 'review') return isLessonReviewDue(lesson, todayStr);
+    if (nameEl) nameEl.textContent = mod.name;
+    if (summaryEl) {
+      summaryEl.textContent =
+        allLessons.length === 0
+          ? 'Nenhuma aula cadastrada ainda'
+          : pendingCount > 0
+            ? `${studiedCount} de ${allLessons.length} estudadas · faltam ${pendingCount}`
+            : `${studiedCount} de ${allLessons.length} estudadas · módulo em dia`;
+    }
+
+    if (ringHost) {
+      clearChildren(ringHost);
+      ringHost.appendChild(
+        createProgressRingNode({
+          ratio,
+          size: 62,
+          strokeWidth: 5.5,
+          color: colorObj.ring || colorObj.hex,
+          label: `${pct}%`
+        })
+      );
+    }
+
+    if (filterAllCount) filterAllCount.textContent = String(allLessons.length);
+    if (filterPendingCount) filterPendingCount.textContent = String(pendingCount);
+    if (filterStudiedCount) filterStudiedCount.textContent = String(studiedCount);
+
+    for (const btn of filterBtns) {
+      btn.classList.toggle('is-active', btn.dataset.lessonFilter === engine.state.moduleLessonFilter);
+    }
+
+    if (btnToggleReorder) {
+      btnToggleReorder.hidden = allLessons.length < 2;
+      btnToggleReorder.classList.toggle('is-active', isReordering);
+      btnToggleReorder.setAttribute('aria-pressed', String(isReordering));
+    }
+    if (reorderLabelEl) {
+      reorderLabelEl.textContent = isReordering ? 'Concluir' : 'Ordem';
+    }
+    if (reorderBannerEl) {
+      reorderBannerEl.hidden = !isReordering;
+    }
+
+    if (!listEl) return;
+    clearChildren(listEl);
+
+    const activeFilter = isReordering ? 'all' : engine.state.moduleLessonFilter;
+    const filtered = allLessons.filter((l) => {
+      if (activeFilter === 'pending') return !l.isStudied;
+      if (activeFilter === 'studied') return l.isStudied;
       return true;
     });
 
-    if (visibleLessons.length === 0) {
-      clearChildren(lessonsListEl);
-      const emptyMsg =
-        prog.lessons.length === 0
-          ? 'Nenhuma aula cadastrada neste módulo ainda.'
-          : 'Nenhuma aula encontrada neste filtro.';
-      lessonsListEl.appendChild(
+    if (filtered.length === 0) {
+      listEl.appendChild(
         el(
           'div',
-          { className: 'empty-card' },
-          el('h3', { className: 'empty-title', textContent: prog.lessons.length === 0 ? 'Comece por aqui' : 'Tudo limpo' }),
-          el('p', { className: 'empty-copy', textContent: emptyMsg })
+          { className: 'surf empty-card' },
+          el('h3', {
+            className: 'empty-title',
+            textContent: allLessons.length === 0 ? 'Nenhuma aula ainda' : 'Nada neste filtro'
+          }),
+          el('p', {
+            className: 'empty-copy',
+            textContent:
+              allLessons.length === 0
+                ? 'Toque no botão + para cadastrar suas primeiras aulas em sequência.'
+                : 'Altere o filtro acima para ver todas as aulas deste módulo.'
+          })
         )
       );
       return;
     }
 
-    if (lessonsListEl.querySelector('.empty-card')) {
-      clearChildren(lessonsListEl);
+    const card = el('div', {
+      className: `surf group-card lessons-list ${isReordering ? 'is-reordering' : ''}`.trim()
+    });
+
+    filtered.forEach((lesson, idx) => {
+      const numText = String(lesson.number || idx + 1).padStart(2, '0');
+
+      if (isReordering) {
+        const upBtn = el('button', {
+          type: 'button',
+          className: 'order-step-btn',
+          disabled: idx === 0,
+          dataset: { moveDir: '-1' },
+          'aria-label': `Subir aula ${lesson.title}`,
+          innerHTML: UI_ICONS.arrowUp,
+          onClick: (e) => {
+            e.stopPropagation();
+            vibrate(8);
+            const res = engine.moveLessonOrder(lesson.id, -1);
+            if (res) showToast({ message: 'Posição atualizada', undoFn: res.undo });
+          }
+        });
+
+        const downBtn = el('button', {
+          type: 'button',
+          className: 'order-step-btn',
+          disabled: idx === filtered.length - 1,
+          dataset: { moveDir: '1' },
+          'aria-label': `Descer aula ${lesson.title}`,
+          innerHTML: UI_ICONS.arrowDown,
+          onClick: (e) => {
+            e.stopPropagation();
+            vibrate(8);
+            const res = engine.moveLessonOrder(lesson.id, 1);
+            if (res) showToast({ message: 'Posição atualizada', undoFn: res.undo });
+          }
+        });
+
+        card.appendChild(
+          el(
+            'div',
+            { className: 'lesson-row', dataset: { lessonId: lesson.id } },
+            el('span', { className: 'drag-grip', innerHTML: UI_ICONS.grip, 'aria-hidden': 'true' }),
+            el('span', { className: 'lesson-num tabular-nums', textContent: numText }),
+            el(
+              'div',
+              { className: 'lesson-main' },
+              el('span', { className: 'lesson-title', textContent: lesson.title })
+            ),
+            el('div', { className: 'lesson-row-actions' }, upBtn, downBtn)
+          )
+        );
+        return;
+      }
+
+      const checkBtn = el('button', {
+        type: 'button',
+        className: `circle-check ${lesson.isStudied ? 'is-done' : ''}`.trim(),
+        style: `--h: ${colorObj.hue};`,
+        'aria-label': lesson.isStudied
+          ? `Desmarcar ${lesson.title} como estudada`
+          : `Marcar ${lesson.title} como estudada`,
+        innerHTML: UI_ICONS.check,
+        onClick: (e) => {
+          e.stopPropagation();
+          vibrate(12);
+          const res = engine.toggleLessonStudied(lesson.id);
+          if (!res) return;
+          showToast({
+            message: res.isStudied
+              ? `Estudada · revisões D+1, D+7 e D+30 agendadas`
+              : `“${lesson.title}” voltou para a estudar`,
+            undoFn: res.undo
+          });
+        }
+      });
+
+      const metaItems = [];
+      if (lesson.notes && lesson.notes.trim()) {
+        metaItems.push('Com anotações');
+      }
+      if (lesson.isStudied && lesson.reviews) {
+        const doneCount = ['d1', 'd7', 'd30'].filter((k) => lesson.reviews[k]?.done).length;
+        metaItems.push(`Revisões ${doneCount}/3`);
+      }
+
+      card.appendChild(
+        el(
+          'div',
+          { className: 'lesson-row', dataset: { lessonId: lesson.id } },
+          el('span', { className: 'lesson-num tabular-nums', textContent: numText }),
+          checkBtn,
+          el(
+            'div',
+            { className: 'lesson-main' },
+            el('button', {
+              type: 'button',
+              className: `card-open-trigger lesson-title ${lesson.isStudied ? 'is-studied' : ''}`.trim(),
+              textContent: lesson.title,
+              onClick: () => {
+                vibrate(6);
+                onViewLesson?.(lesson.id);
+              }
+            }),
+            metaItems.length > 0
+              ? el('div', { className: 'lesson-sub-meta', textContent: metaItems.join(' · ') })
+              : null
+          ),
+          el('span', {
+            className: 'chev-muted icon-sm',
+            innerHTML: UI_ICONS.chevronRight,
+            'aria-hidden': 'true'
+          })
+        )
+      );
+    });
+
+    if (isReordering) {
+      attachVerticalDragReorder(card, mod.id);
     }
 
-    reconcileKeyedList(
-      lessonsListEl,
-      visibleLessons,
-      (lesson) => lesson.id,
-      () => createLessonRowNode(),
-      (node, lesson) => patchLessonRowNode(node, lesson, colorObj, todayStr)
-    );
+    listEl.appendChild(card);
   }
 
-  return { render };
+  return {
+    render,
+    exitReorderMode() {
+      isReordering = false;
+    }
+  };
 }

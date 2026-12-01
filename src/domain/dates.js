@@ -1,4 +1,11 @@
 const MONTHS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MONTHS_LOWER_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const WEEKDAYS_SHORT_PT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const WEEKDAYS_LONG_PT = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const MONTHS_FULL_PT = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+];
 
 export function getTodayStr(now = new Date()) {
   const year = now.getFullYear();
@@ -37,7 +44,24 @@ export function daysDiff(targetDateStr, baseDateStr = getTodayStr()) {
 }
 
 export function formatHeaderDate(now = new Date()) {
-  const options = { weekday: 'short', day: 'numeric', month: 'short' };
-  const formatted = now.toLocaleDateString('pt-BR', options).replace(/\./g, '');
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+  const wd = WEEKDAYS_LONG_PT[now.getDay()];
+  const day = now.getDate();
+  const month = MONTHS_FULL_PT[now.getMonth()];
+  return `${wd}, ${day} de ${month}`;
+}
+
+export function getDayParts(dateStr) {
+  if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes('-')) {
+    return { weekday: '', dayNum: '', shortLabel: '', mediumLabel: '' };
+  }
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = WEEKDAYS_SHORT_PT[date.getDay()] || '';
+  const monthLower = MONTHS_LOWER_PT[date.getMonth()] || '';
+  return {
+    weekday,
+    dayNum: String(d),
+    shortLabel: `${weekday} ${d}`,
+    mediumLabel: `${weekday}, ${d} ${monthLower}`
+  };
 }

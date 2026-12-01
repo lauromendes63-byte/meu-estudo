@@ -34,43 +34,37 @@ export function createModuleModal({ engine, router }) {
   function updateLivePreview() {
     if (!previewBox) return;
     const colorObj = getColorConfig(selectedColor);
-    previewBox.style.cssText = `background-color: ${colorObj.bg}; border-color: ${colorObj.border}; color: ${colorObj.hex};`;
+    previewBox.style.cssText = `--h: ${colorObj.hue}; color: ${colorObj.ring || colorObj.hex};`;
     previewBox.innerHTML = getMedicalIconSvg(selectedIcon);
   }
 
   function renderIconPicker() {
     if (!iconGrid) return;
     clearChildren(iconGrid);
-    const colorObj = getColorConfig(selectedColor);
 
     for (const item of MEDICAL_ICONS) {
       const isSelected = item.key === selectedIcon;
-      const btn = el(
-        'button',
-        {
+      iconGrid.appendChild(
+        el('button', {
           type: 'button',
-          className: `icon-pick-btn ${isSelected ? 'is-selected' : ''}`,
+          className: `icon-pick-btn ${isSelected ? 'is-active' : ''}`.trim(),
+          title: item.label,
+          'aria-label': item.label,
+          innerHTML: item.svg,
           onClick: () => {
             userOverrodePicker = true;
             selectedIcon = item.key;
             if (!idInput?.value && item.defaultColor) {
               selectedColor = item.defaultColor;
             }
-            if (autoMatchHint) autoMatchHint.textContent = 'Seleção manual';
+            if (autoMatchHint) autoMatchHint.textContent = item.label;
             vibrate(6);
             updateLivePreview();
             renderIconPicker();
             renderColorPicker();
           }
-        },
-        el('div', {
-          className: 'module-squircle module-squircle--sm',
-          style: `background-color: ${colorObj.bg}; border-color: ${colorObj.border}; color: ${colorObj.hex};`,
-          innerHTML: item.svg
-        }),
-        el('span', { textContent: item.label })
+        })
       );
-      iconGrid.appendChild(btn);
     }
   }
 
@@ -80,23 +74,23 @@ export function createModuleModal({ engine, router }) {
 
     for (const colorObj of PALETTE_COLORS) {
       const isSelected = colorObj.key === selectedColor;
-      const swatch = el('button', {
-        type: 'button',
-        className: `color-swatch-btn ${isSelected ? 'is-selected' : ''}`,
-        style: `background-color: ${colorObj.hex};`,
-        'aria-label': colorObj.label,
-        title: colorObj.label,
-        onClick: () => {
-          userOverrodePicker = true;
-          selectedColor = colorObj.key;
-          if (autoMatchHint) autoMatchHint.textContent = 'Cor personalizada';
-          vibrate(6);
-          updateLivePreview();
-          renderIconPicker();
-          renderColorPicker();
-        }
-      });
-      colorRow.appendChild(swatch);
+      colorRow.appendChild(
+        el('button', {
+          type: 'button',
+          className: `color-dot-btn ${isSelected ? 'is-active' : ''}`.trim(),
+          style: `background-color: ${colorObj.ring || colorObj.hex};`,
+          'aria-label': colorObj.label,
+          title: colorObj.label,
+          onClick: () => {
+            userOverrodePicker = true;
+            selectedColor = colorObj.key;
+            if (autoMatchHint) autoMatchHint.textContent = colorObj.label;
+            vibrate(6);
+            updateLivePreview();
+            renderColorPicker();
+          }
+        })
+      );
     }
   }
 
@@ -137,7 +131,7 @@ export function createModuleModal({ engine, router }) {
   function open(editModuleId = null) {
     const existing = editModuleId ? engine.getModule(editModuleId) : null;
     if (existing) {
-      if (titleEl) titleEl.textContent = 'Editar Módulo';
+      if (titleEl) titleEl.textContent = 'Editar módulo';
       if (idInput) idInput.value = existing.id;
       if (nameInput) nameInput.value = existing.name;
       selectedIcon = existing.iconKey;
@@ -145,7 +139,7 @@ export function createModuleModal({ engine, router }) {
       userOverrodePicker = true;
       if (autoMatchHint) autoMatchHint.textContent = 'Personalizado';
     } else {
-      if (titleEl) titleEl.textContent = 'Novo Módulo';
+      if (titleEl) titleEl.textContent = 'Novo módulo';
       if (idInput) idInput.value = '';
       if (nameInput) nameInput.value = '';
       selectedIcon = 'heart';

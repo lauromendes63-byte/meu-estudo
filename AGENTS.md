@@ -1,43 +1,34 @@
-# Meu Estudo — Contexto do Projeto & Diretrizes Arquiteturais (v3.0.0)
+# Meu Estudo — Contexto do Projeto & Diretrizes Arquiteturais (v4.0.0)
 
-Este arquivo preserva todo o histórico de decisões visuais, técnicas e de UX tomadas ao longo do desenvolvimento do **Meu Estudo** (Caderno Pessoal de Estudos Médicos com Revisões Espaçadas `D+1`, `D+7`, `D+30` e Gestão de Provas), otimizado para o **Samsung Galaxy A54 (120Hz, Offline-First PWA)**.
+Este arquivo preserva todo o histórico de decisões visuais, técnicas e de UX tomadas ao longo do desenvolvimento do **Meu Estudo** (Caderno Pessoal de Estudos Médicos com Agenda de Revisões `D+1`, `D+7`, `D+30` e Gestão de Provas), otimizado para o **Samsung Galaxy A54 (120Hz, Offline-First PWA)**.
 
 ---
 
 ## 1. Regras de Ouro (O que NUNCA deve ser quebrado ou alterado sem pedido explícito)
 
-1. **Identidade Visual Editorial Minimalista Claro (`#F7F6F3`) & Azul Marinho Cirúrgico (`#162654`):**
-   - **Superfícies:** Canvas editorial claro (`#F7F6F3`), cards brancos planos (`#FFFFFF`) com bordas hairline (`1px solid #E7E5DF`) e elevação sutil sem gradientes pesados nem sombreamento excessivo.
-   - **Tipografia Empacotada Offline (`@fontsource`):** `Plus Jakarta Sans` para marca do cabeçalho, títulos de seção, leitura e controles de UI (sem distorção vertical), e `JetBrains Mono` (`tabular-nums`) para badges numéricos, percentuais, numeração de aulas e cronômetros.
-   - **Ícone Oficial (`public/icon.svg`, PNGs adaptativos & Brasão do App):** Emblema minimalista **Caderno Médico + Pulso Clínico** (capa dura Azul Marinho `#162654` com lombada tonal, bloco de páginas em `#ECEFF6`, marcador editorial e traço de ECG P-QRS-T) sobre fundo `#F7F6F3` plano full-bleed em `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-192.png`, `public/icon-maskable-512.png` (safe zone <= 66%) e `public/apple-touch-icon.png`, com `manifest.json` usando exclusivamente PNGs (`id: "./"`, `start_url: "./"`, `scope: "./"`) para máxima compatibilidade WebAPK no Android.
-   - **Azul Marinho (`#162654`):** Reservado de forma cirúrgica para CTAs primários, brasão editorial, borda de foco `:focus-visible` (contraste >= 3:1), indicador ativo no Dock flutuante inferior e marcadores conceituais; zero emojis caricatos na interface.
-2. **Barra Superior Editorial & Dock Flutuante Inferior:**
-   - Cabeçalho leve sobre o canvas com botão de busca global à esquerda, brasão + título `Meu Estudo` (`Med`) + status ao vivo no centro e configurações à direita.
-   - Navegação inferior em **Floating Minimal Dock** (`#app-dock`) translúcido com indicador deslizante CSS (`Módulos`, `Estudo`, `Provas`), ponto indicador vermelho de revisões (`#nav-rev-dot`) e contador de provas próximas (`#nav-provas-badge`).
-3. **Arquitetura Modular ES + Vite 100% Offline-First:**
-   - Zero CDNs externos de runtime (`dist/index.html` 100% autossuficiente com CSS em camadas `@layer reset, tokens, base, components, motion, utilities`, JS modular e fontes `.woff/.woff2` locais).
-   - Código-fonte separado em domínio puro (`src/domain/*`), iconografia (`src/icons/*`), infraestrutura UI/gestos/reconciliação (`src/ui/*`), views modulares (`src/ui/views/*`) e atualizador PWA (`src/pwa/updater.js`), com `public/` como fonte única de `manifest.json`, `icon.svg`, `sw.js` e `version.json`.
-   - `vite.config.js` injeta `__APP_VERSION__` / `__BUILD_TIME__` e gera `PRECACHE_ASSETS` automaticamente em `dist/sw.js`.
-   - **Zero `innerHTML` em conteúdo do usuário:** Notas clínicas são convertidas por `buildNotesFragment` em nós DOM puros (`createTextNode`), protegendo contra XSS.
-4. **Sistema de Ícones Médicos (`32x32` Traço Arquitetônico Ink `#162654` + Pastel Duotone):**
-   - Todos os **26** ícones anatômicos médicos utilizam traço arquitetônico preciso em Azul Marinho (`#162654`) com preenchimento pastel suave via `currentColor` sobre squircles claros com borda hairline `1px`.
-   - Chaves legadas (`joint`, `general`, `brain` em módulos de Psiquiatria/Mental) migram de forma determinística via `canonicalizeIconKey` e são normalizadas na inicialização mantendo 100% de compatibilidade com `meu_estudo_data_v1`.
-5. **Fluxo de Cadastro, Acessibilidade & Reconciliação DOM:**
-   - **Smart Auto-Match:** Sugere ícone e cor automaticamente ao digitar o nome do eixo/módulo.
-   - **Lista por Padrão (`meu_estudo_view_mode_v2` = `'list'`) & Botão Único na Matéria:** Alternável com Grade em 2 colunas; no detalhe (`#tab-modulo-detail`) permanece um único botão `+ Adicionar Aula` (`#btn-add-lesson-in-module`).
-   - **Botões Sem Aninhamento Interativo:** Cards de módulo, aula e itens de revisão utilizam `<button class="card-open-trigger">` com overlay CSS (`::after`), mantendo ações laterais (`+`, `Editar`, `Estudada`, `Concluir D+x`) como controles irmãos independentes em `z-index: 2`.
-   - **Folha de Nova Aula (`#sheet-lesson`):** Seletor numérico integrado (`-`/`+`), `input` >= `16px` (`max(1rem, 1em)`) para impedir zoom automático no iOS/Android, pílulas clínicas rápidas (`Alerta`, `Padrão-Ouro`, `Fisiopato`, `Diagnóstico`, `Conduta`, `Conceito`) e botão `Salvar e +1`.
-6. **Ergonomia Mobile, 120Hz & Física por Velocidade (v3.0.0):**
-   - **Navegação Lateral por Arrasto (`attachTabSwipe`) & Master -> Detail Direcional:** Arrasto horizontal no workspace principal navega entre `Módulos ↔ Estudo ↔ Provas` com física responsiva (respeitando bordas Android de 24px, `.SwipeableList-track` e trilhos roláveis); `document.startViewTransition` com `types: ['forward' | 'backward']` + retorno interativo por arrasto da borda esquerda (`attachMasterDetailSwipeBack`).
-   - **Provas Multi-Módulo & Cadastro Ágil (`#modal-exam`):** Suporte a múltiplos módulos (`moduleIds` + `moduleId` legado) com chips multi-seleção, atalhos rápidos de data (`Amanhã`, `+7 dias`, `+14 dias`, `+30 dias`), nome digitado livremente e seleção manual de aulas agrupadas por módulo.
-   - **Sheets & Dialogs Nativos Top-Layer:** `<dialog closedby="any">` com `@starting-style` + `transition-behavior: allow-discrete` + `[data-closing]` fallback, prevenção de scroll chaining (`overscroll-behavior: contain`), e arrasto vertical interruptível por velocidade via Web Animations API + `setPointerCapture` (`attachSheetDrag`).
-   - **Swipe-to-Complete (`SwipeableList`):** CSS Scroll Snap horizontal com `IntersectionObserver` (sem interceptar `touchmove` na main thread) em `Para Revisar` e `Para Estudar`, sempre pareado com botão acessível visível, anúncio em região `role="status"` e Toast com **Desfazer (1 toque)**.
-   - Preservação de rolagem por aba e pilha de histórico 1-para-1 alinhada ao botão Voltar físico do Android (inclusive em *light-dismiss* de `<dialog>`).
+1. **Identidade Visual Oceano Claro & Oceano Escuro (`data-theme="oceano-light" | "oceano-dark"`):**
+   - **Dois Temas Oficiais Alternáveis (`meu_estudo_theme_v4`):** **Oceano Claro** (`#EBF1FA` translúcido + Azul Marinho `#162654`) e **Oceano Escuro** (`#071024` profundo com atmosfera oceânica + turquesa `#38D9C0` + textos secundários de alto contraste `#B4C4E4`), alternáveis em 1 toque no cabeçalho e em Configurações, sincronizando `<meta name="theme-color">`.
+   - **Tipografia Calma Empacotada Offline (`@fontsource/roboto`):** `Roboto` (`300`, `400`, `500`, `700`) em toda a interface com `tabular-nums` para números. **Proibido** usar fontes monoespaçadas/técnicas (`JetBrains Mono`, `monospace`, etc.) ou serifadas condensadas em textos, dicas ou cabeçalhos.
+   - **Ícone Oficial (`public/icon.svg`, PNGs adaptativos & Brasão do App):** Emblema **Caderno Médico + Pulso Clínico** com `manifest.json` usando exclusivamente PNGs (`id: "./"`, `start_url: "./"`, `scope: "./"`) para máxima compatibilidade WebAPK no Android.
+2. **Navegação Simétrica (3 Abas) & Layout Adaptativo:**
+   - Ordem fixa das abas: **1. Módulos** (aba inicial), **2. Agenda** (revisões), **3. Provas**.
+   - **Mobile:** barra inferior simétrica de 3 abas + botão flutuante `+` no canto inferior direito (nunca deslocado entre abas). **Desktop:** rail lateral esquerdo com brasão, `+ Nova aula`, 3 abas e alternador Oceano Claro/Escuro.
+   - Navegação horizontal por arrasto entre abas (`Módulos ↔ Agenda ↔ Provas`) protegida com `overscroll-behavior: none` e `touch-action: pan-y`.
+3. **Compatibilidade 100% Direta de Dados (`meu_estudo_data_v1`) & Arquitetura Offline-First:**
+   - Preserva integralmente o schema `meu_estudo_data_v1` (`modules`, `lessons`, `exams`, `reviews` `D+1/D+7/D+30`, `notes`, `number`, `moduleIds`) e backups JSON anteriores.
+   - Zero CDNs externos de runtime; `vite.config.js` injeta `PRECACHE_ASSETS` automaticamente em `dist/sw.js`.
+   - **Zero `innerHTML` em conteúdo do usuário:** Notas clínicas continuam renderizadas via `buildNotesFragment(document, text)` em nós DOM puros.
+4. **Fluxos de Baixa Fricção (v4.0.0):**
+   - **Cadastro Rápido em 1 Linha (`#sheet-lesson`):** Campo único (`neuro AVC hemorrágico` + `Enter`) com detecção automática de módulo por prefixo, chips de módulo, toggle `Já estudei hoje` e painel expansível para anotações/prova/número, mantendo foco para cadastro em lote.
+   - **Agenda de Revisões (`#tab-estudo`):** Faixa semanal interativa de 7 dias com pontinhos de carga, anel semanal de progresso e lista cronológica (`Atrasadas`, `Hoje`, `Amanhã`, `Próximos dias`) com conclusão por colapso suave (`grid-template-rows: 1fr -> 0fr`) e `Desfazer` — sem saltos nem selos caricatos.
+   - **Reordenação Fluida de Aulas no Módulo (`#tab-modulo-detail`):** Botão lápis `Ordem` ativa arrasto vertical por `PointerEvents` (`setPointerCapture` + troca em tempo real) e botões `↑`/`↓` com persistência imediata e `Desfazer`.
+   - **Provas Repaginadas (`#tab-provas`):** Card destaque da próxima prova com anel de prontidão, chips multi-módulo, checklist expansível clicável dentro do card e cadastro ágil com atalhos de data (`Amanhã`, `+7`, `+14`, `+30`).
 
 ---
 
 ## 2. Histórico de Versões Recentes (Git Log)
-- **v3.0.0 (11/11/2026):** Remake completo da interface e arquitetura: migração do monólito para arquitetura modular ES + Vite (`src/domain`, `src/icons`, `src/ui`, `src/styles`, `src/pwa`) 100% livre de CDN externo; estética **Editorial Minimalista Claro (`#F7F6F3`)** com `Plus Jakarta Sans` + `JetBrains Mono` empacotadas; redesign dos 26 ícones anatômicos em traço `#162654` duotone; reconciliação cirúrgica de DOM (`reconcileKeyedList`); `<dialog>` top-layer com `@starting-style` + física interruptível via WAAPI + swipe-to-complete via CSS Scroll Snap + navegação horizontal por swipe entre abas + provas multi-módulo com atalhos de data + View Transitions direcionais; e suíte automatizada Vitest (unitário) + Edge/Playwright headless (E2E mobile Galaxy A54 + desktop).
+- **v4.0.0 (30/11/2026):** Repaginação completa (fusão *Agenda Calma* + *Oceano Profundo*): dois temas alternáveis (**Oceano Claro** e **Oceano Escuro** com contraste reforçado), tipografia `Roboto` Light/Regular offline (remoção total de `JetBrains Mono`), ordem de abas `Módulos → Agenda → Provas`, cadastro rápido de aulas em 1 linha com detecção automática de módulo, agenda semanal interativa com colapso suave sem pulos, reordenação de aulas por arrasto e setas no detalhe do módulo, tela de Provas redesenhada com card destaque + anel de prontidão + checklist inline, mantendo 100% de leitura direta dos dados existentes (`meu_estudo_data_v1`).
+- **v3.0.0 (11/11/2026):** Migração para arquitetura modular ES + Vite offline-first, 26 ícones anatômicos, `<dialog>` top-layer e provas multi-módulo.
 - **v2.5.1 (23/10/2026):** Correção do loop no banner de atualização (`version.json`), limpeza agressiva de cache HTTP e botão de fechar (`✕`) no banner flutuante.
 - **v2.5.0 (23/10/2026):** Ícone full-bleed adaptativo para Android One UI, transições laterais One UI a 120Hz no detalhe do módulo, física elástica com arrasto contínuo no Bottom Sheet (`#sheet-lesson`) e celebrações nas revisões.
 - **v2.4.0 – v2.4.3 (08/10/2026):** Novo sistema de ícones 3D, visualização em Lista por padrão nos Módulos, botão único `+ Adicionar Aula`, correção da pilha de histórico 1-para-1 e redesenho do modal de aula.

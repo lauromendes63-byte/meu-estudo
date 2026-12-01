@@ -1,9 +1,7 @@
-import '@fontsource/plus-jakarta-sans/latin-400.css';
-import '@fontsource/plus-jakarta-sans/latin-500.css';
-import '@fontsource/plus-jakarta-sans/latin-600.css';
-import '@fontsource/plus-jakarta-sans/latin-700.css';
-import '@fontsource/jetbrains-mono/latin-500.css';
-import '@fontsource/jetbrains-mono/latin-600.css';
+import '@fontsource/roboto/latin-300.css';
+import '@fontsource/roboto/latin-400.css';
+import '@fontsource/roboto/latin-500.css';
+import '@fontsource/roboto/latin-700.css';
 
 import './styles/tokens.css';
 import './styles/base.css';
@@ -17,7 +15,7 @@ import { attachMasterDetailSwipeBack, attachTabSwipe } from './ui/gestures.js';
 import { createRouter } from './ui/router.js';
 import { createPwaUpdater } from './pwa/updater.js';
 
-import { createHeaderNavController } from './ui/views/header-nav.js';
+import { createHeaderNav } from './ui/views/header-nav.js';
 import { createModulesView } from './ui/views/modules-view.js';
 import { createModuleDetailView } from './ui/views/module-detail-view.js';
 import { createStudyView } from './ui/views/study-view.js';
@@ -36,7 +34,6 @@ function bootstrap() {
   const engine = createStudyEngine({ storageAdapter });
   const updater = createPwaUpdater();
 
-  // References populated right after views mount
   let headerNav = null;
   let modulesView = null;
   let moduleDetailView = null;
@@ -56,25 +53,22 @@ function bootstrap() {
     }
     studyView?.render();
     examsView?.render();
-    lessonViewer?.renderIfOpen();
+    lessonViewer?.render();
   }
 
   const router = createRouter({
     engine,
     renderAll,
     syncHeaderAndNav: () => headerNav?.sync(),
-    onDetailShown: () => {},
-    onStudyPaneShown: () => studyView?.refreshVisibleLists()
+    onDetailShown: () => {
+      moduleDetailView?.exitReorderMode();
+      moduleDetailView?.render();
+    },
+    onStudyPaneShown: () => {}
   });
 
   moduleModal = createModuleModal({ engine, router });
-
-  lessonSheet = createLessonSheet({
-    engine,
-    router,
-    onNeedModule: () => moduleModal.open(null)
-  });
-
+  lessonSheet = createLessonSheet({ engine, router });
   examModal = createExamModal({
     engine,
     router,
@@ -84,8 +78,7 @@ function bootstrap() {
   lessonViewer = createLessonViewer({
     engine,
     router,
-    onEditLesson: (lessonId) => lessonSheet.open({ editLessonId: lessonId }),
-    onOpenModuleDetail: (moduleId) => router.openModuleDetail(moduleId)
+    onEditLesson: (lessonId) => lessonSheet.openEdit(lessonId)
   });
 
   searchModal = createSearchModal({
@@ -101,76 +94,59 @@ function bootstrap() {
     updater
   });
 
-  headerNav = createHeaderNavController({
+  headerNav = createHeaderNav({
     engine,
-    onQuickSearch: () => searchModal.open(),
+    router,
+    onOpenSearch: () => searchModal.open(),
     onOpenSettings: () => settingsModal.open(),
-    onCenterClick: () => {
-      vibrate(8);
-      if (engine.getPendingReviews().length > 0) {
-        engine.state.studySubTab = 'revisar';
-        router.switchTab('tab-estudo');
-      } else if (engine.state.lessons.some((l) => !l.isStudied)) {
-        engine.state.studySubTab = 'estudar';
-        router.switchTab('tab-estudo');
-      } else {
-        router.switchTab('tab-modulos');
-      }
-    },
-    onTabSelect: (tabId) => {
-      vibrate(8);
-      router.switchTab(tabId);
-    }
+    onOpenQuickLesson: (preferredModId) => lessonSheet.openCreate(preferredModId)
   });
 
   modulesView = createModulesView({
     engine,
     onOpenModuleDetail: (moduleId) => router.openModuleDetail(moduleId),
-    onOpenCreateModule: (editId) => moduleModal.open(editId),
-    onQuickAddLesson: (moduleId) => lessonSheet.open({ preselectModuleId: moduleId })
+    onOpenCreateModule: (editId) => moduleModal.open(editId)
   });
 
   moduleDetailView = createModuleDetailView({
     engine,
-    onBack: (opts) => router.closeModuleDetail(opts),
+    router,
     onEditModule: (moduleId) => moduleModal.open(moduleId),
-    onAddLesson: (moduleId) => lessonSheet.open({ preselectModuleId: moduleId }),
-    onEditLesson: (lessonId) => lessonSheet.open({ editLessonId: lessonId }),
+    onAddLesson: (moduleId) => lessonSheet.openCreate(moduleId),
     onViewLesson: (lessonId) => lessonViewer.open(lessonId)
   });
 
   studyView = createStudyView({
     engine,
-    onQuickAddLesson: (moduleId) => lessonSheet.open({ preselectModuleId: moduleId }),
     onViewLesson: (lessonId) => lessonViewer.open(lessonId)
   });
 
   examsView = createExamsView({
     engine,
     onOpenCreateExam: () => examModal.open(null),
-    onEditExam: (examId) => examModal.open(examId),
-    onOpenModuleDetail: (moduleId) => router.openModuleDetail(moduleId),
-    onQuickAddLessonForExam: (moduleId, examId) =>
-      lessonSheet.open({ preselectModuleId: moduleId, preselectExamId: examId }),
-    onViewLesson: (lessonId) => lessonViewer.open(lessonId)
+    onOpenEditExam: (examId) => examModal.open(examId),
+    onOpenModuleDetail: (moduleId) => router.openModuleDetail(moduleId)
   });
 
-  // Subscribe state mutations to surgical view reconciliation
-  engine.subscribe(() => {
+  engine.subscribe((_, change) => {
+    if (change?.scope === 'theme') {
+      headerNav.sync();
+      return;
+    }
     renderAll();
     headerNav.sync();
-    if (engine.state.activeTab === 'tab-estudo' && !engine.state.currentModuleId) {
-      studyView.refreshVisibleLists();
+  });
+
+  // Left-edge swipe-back on module detail
+  attachMasterDetailSwipeBack({
+    pane: document.getElementById('tab-modulo-detail'),
+    onCommitBack: () => {
+      moduleDetailView.exitReorderMode();
+      router.closeModuleDetail({ skipTransition: true });
     }
   });
 
-  // Wire left-edge interactive swipe-back on module detail pane
-  attachMasterDetailSwipeBack({
-    pane: document.getElementById('tab-modulo-detail'),
-    onCommitBack: () => router.closeModuleDetail({ skipTransition: true })
-  });
-
-  // Wire horizontal swipe navigation between Módulos <-> Estudo <-> Provas
+  // Horizontal swipe navigation between Módulos <-> Agenda <-> Provas
   attachTabSwipe({
     container: document.getElementById('main-content'),
     shouldIgnoreStart: () => router.isOverlayOpen() || Boolean(engine.state.currentModuleId),
@@ -182,7 +158,6 @@ function bootstrap() {
     }
   });
 
-  // Initial render & PWA setup
   router.initHistoryListener();
   renderAll();
   headerNav.sync();

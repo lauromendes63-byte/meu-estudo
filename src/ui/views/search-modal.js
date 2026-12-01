@@ -25,7 +25,7 @@ export function createSearchModal({ engine, router, onOpenModuleDetail, onViewLe
   function syncActiveChip(currentQuery) {
     for (const btn of chipBtns) {
       const chipVal = btn.dataset.searchChip || '';
-      btn.classList.toggle('is-active', currentQuery.trim() === chipVal);
+      btn.classList.toggle('is-accent', currentQuery.trim() === chipVal);
     }
   }
 
@@ -40,8 +40,8 @@ export function createSearchModal({ engine, router, onOpenModuleDetail, onViewLe
       resultsEl.appendChild(
         el(
           'div',
-          { style: 'text-align: center; padding: 28px 12px; color: var(--ink-muted); font-size: 0.82rem;' },
-          'Nenhum resultado encontrado para este filtro.'
+          { style: 'text-align: center; padding: 28px 12px; color: var(--ink-muted); font-size: 0.86rem;' },
+          'Nenhum resultado encontrado.'
         )
       );
       return;
@@ -49,94 +49,79 @@ export function createSearchModal({ engine, router, onOpenModuleDetail, onViewLe
 
     if (modules.length > 0) {
       resultsEl.appendChild(
-        el('div', {
+        el('span', {
           className: 'field-label',
-          style: 'margin-bottom: 6px;',
           textContent: mode === 'recent' ? 'Módulos' : `Módulos (${modules.length})`
         })
       );
 
-      const modGrid = el('div', {
-        style: 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px;'
-      });
-
+      const modGrid = el('div', { className: 'search-mod-grid' });
       for (const mod of modules) {
         const colorObj = getColorConfig(mod.colorKey);
-        const btn = el(
-          'button',
-          {
-            type: 'button',
-            style: 'display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-canvas); text-align: left; min-width: 0;',
-            onClick: async () => {
-              await close();
-              onOpenModuleDetail?.(mod.id);
-            }
-          },
-          createSquircleNode(getMedicalIconSvg(mod.iconKey), colorObj, 'module-squircle--sm'),
-          el('span', {
-            style: 'font-size: 0.78rem; font-weight: 600; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
-            textContent: mod.name
-          })
+        modGrid.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'search-mod-btn',
+              onClick: async () => {
+                await close();
+                onOpenModuleDetail?.(mod.id);
+              }
+            },
+            createSquircleNode(getMedicalIconSvg(mod.iconKey), colorObj, 'module-squircle--sm'),
+            el('span', { textContent: mod.name })
+          )
         );
-        modGrid.appendChild(btn);
       }
-
       resultsEl.appendChild(modGrid);
     }
 
     if (lessons.length > 0) {
       resultsEl.appendChild(
-        el('div', {
+        el('span', {
           className: 'field-label',
-          style: 'margin-bottom: 6px;',
           textContent: mode === 'recent' ? 'Aulas recentes' : `Aulas (${lessons.length})`
         })
       );
 
-      const stack = el('div', { className: 'lessons-stack' });
+      const card = el('div', { className: 'surf group-card' });
       for (const lesson of lessons) {
         const mod = engine.getModule(lesson.moduleId);
-        const colorObj = getColorConfig(mod?.colorKey);
-        const numStr = `Aula ${String(lesson.number).padStart(2, '0')}`;
-
-        const row = el(
-          'button',
-          {
-            type: 'button',
-            className: 'lesson-card',
-            style: 'width: 100%; text-align: left;',
-            onClick: async () => {
-              await close();
-              onViewLesson?.(lesson.id);
-            }
-          },
-          createSquircleNode(getMedicalIconSvg(mod?.iconKey || 'heart'), colorObj, 'module-squircle--sm'),
+        card.appendChild(
           el(
-            'div',
-            { className: 'lesson-card-main' },
+            'button',
+            {
+              type: 'button',
+              className: 'lesson-row',
+              style: 'width: 100%; text-align: left;',
+              onClick: async () => {
+                await close();
+                onViewLesson?.(lesson.id);
+              }
+            },
+            el('span', {
+              className: 'lesson-num tabular-nums',
+              textContent: String(lesson.number || 1).padStart(2, '0')
+            }),
             el(
               'div',
-              { className: 'lesson-meta-row' },
-              el('span', {
-                className: 'lesson-num-tag',
-                style: `background-color: ${colorObj.bg}; color: ${colorObj.text}; border-color: ${colorObj.border};`,
-                textContent: numStr
-              }),
-              el('span', { className: 'badge-pill badge-pill--neutral', textContent: mod ? mod.name : 'Módulo' }),
-              lesson.isStudied
-                ? el('span', { className: 'badge-pill badge-pill--success', textContent: 'Estudada' })
-                : null
+              { className: 'lesson-main' },
+              el('span', { className: 'lesson-title', textContent: lesson.title }),
+              el('div', {
+                className: 'lesson-sub-meta',
+                textContent: `${mod ? mod.name : 'Módulo'} · ${lesson.isStudied ? 'Estudada' : 'A estudar'}`
+              })
             ),
-            el('div', { className: 'lesson-title', textContent: lesson.title }),
-            lesson.notes
-              ? el('div', { className: 'lesson-preview', textContent: lesson.notes.replace(/\n+/g, ' ') })
-              : null
-          ),
-          el('span', { innerHTML: UI_ICONS.chevronRight, style: 'color: var(--ink-muted);', 'aria-hidden': 'true' })
+            el('span', {
+              className: 'chev-muted icon-sm',
+              innerHTML: UI_ICONS.chevronRight,
+              'aria-hidden': 'true'
+            })
+          )
         );
-        stack.appendChild(row);
       }
-      resultsEl.appendChild(stack);
+      resultsEl.appendChild(card);
     }
   }
 

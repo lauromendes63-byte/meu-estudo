@@ -19,17 +19,23 @@ function makeId(prefix) {
 export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}) {
   const initialData = storageAdapter ? storageAdapter.loadData() : { modules: [], lessons: [], exams: [] };
   const initialViewMode = storageAdapter ? storageAdapter.loadViewMode() : 'list';
+  const initialTheme =
+    storageAdapter && typeof storageAdapter.loadTheme === 'function'
+      ? storageAdapter.loadTheme()
+      : 'oceano-light';
 
   const state = {
     modules: initialData.modules,
     lessons: initialData.lessons,
     exams: initialData.exams,
     moduleViewMode: initialViewMode,
+    theme: initialTheme,
     activeTab: 'tab-modulos',
     currentModuleId: null,
     moduleLessonFilter: 'all',
     estudoModuleFilter: 'all',
     studySubTab: 'revisar',
+    selectedAgendaDay: null,
     scrollPositions: {
       'tab-modulos': 0,
       'tab-estudo': 0,
@@ -196,6 +202,12 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
       return state.lessons.filter((l) => l.moduleId === moduleId && !l.isStudied).length;
     },
 
+    getPendingStudyLessons() {
+      return state.lessons
+        .filter((l) => !l.isStudied)
+        .sort((a, b) => (a.number || 0) - (b.number || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+    },
+
     getUpcomingReviews(limit = 5) {
       const todayStr = todayFn();
       const list = [];
@@ -209,6 +221,152 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
         }
       }
       return list.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, limit);
+    },
+
+    getAgendaTimeline() {
+      const todayStr = todayFn();
+      const tomorrowStr = addDays(todayStr, 1);
+      const weekEndStr = addDays(todayStr, 6);
+      const weekStartStr = addDays(todayStr, -6);
+
+      const overdue = [];
+      const today = [];
+      const tomorrow = [];
+      const upcoming = [];
+      const allPending = [];
+      let weekDoneCount = 0;
+
+      for (const lesson of state.lessons) {
+        if (!lesson.isStudied || !lesson.reviews) continue;
+        for (const stage of REVIEW_STAGES) {
+          const rev = lesson.reviews[stage];
+          if (!rev) continue;
+          if (rev.done) {
+            if (rev.doneAt && rev.doneAt >= weekStartStr && rev.doneAt <= todayStr) {
+              weekDoneCount++;
+            }
+            continue;
+          }
+          const item = { lesson, stage, dueDate: rev.dueDate };
+          allPending.push(item);
+          if (rev.dueDate < todayStr) {
+            overdue.push({ ...item, status: 'atrasada' });
+          } else if (rev.dueDate === todayStr) {
+            today.push({ ...item, status: 'hoje' });
+          } else if (rev.dueDate === tomorrowStr) {
+            tomorrow.push({ ...item, status: 'amanha' });
+          } else {
+            upcoming.push({ ...item, status: 'proxima' });
+          }
+        }
+      }
+
+      const sortByDateAndOrder = (a, b) =>
+        a.dueDate.localeCompare(b.dueDate) || (a.lesson.number || 0) - (b.lesson.number || 0);
+
+      overdue.sort(sortByDateAndOrder);
+      today.sort(sortByDateAndOrder);
+      tomorrow.sort(sortByDateAndOrder);
+      upcoming.sort(sortByDateAndOrder);
+
+      const weekDays = Array.from({ length: 7 }, (_, offset) => {
+        const dateStr = addDays(todayStr, offset);
+        const items = allPending.filter((item) =>
+          offset === 0 ? item.dueDate <= todayStr : item.dueDate === dateStr
+        );
+        return { offset, dateStr, count: items.length, items };
+      });
+
+      const weekPendingCount = allPending.filter((item) => item.dueDate <= weekEndStr).length;
+      const weekTotalCount = weekDoneCount + weekPendingCount;
+
+      return {
+        todayStr,
+        tomorrowStr,
+        overdue,
+        today,
+        tomorrow,
+        upcoming,
+        allPending,
+        weekDays,
+        weekDoneCount,
+        weekPendingCount,
+        weekTotalCount
+      };
+    },
+
+    setTheme(theme) {
+      const next = theme === 'oceano-dark' ? 'oceano-dark' : 'oceano-light';
+      if (state.theme === next) return false;
+      state.theme = next;
+      storageAdapter?.saveTheme?.(next);
+      emit({ scope: 'theme', reason: 'theme' });
+      return true;
+    },
+
+    toggleTheme() {
+      const next = state.theme === 'oceano-dark' ? 'oceano-light' : 'oceano-dark';
+      return this.setTheme(next);
+    },
+
+    reorderModuleLessons(moduleId, orderedLessonIds) {
+      const modLessons = state.lessons
+        .filter((l) => l.moduleId === moduleId)
+        .sort((a, b) => (a.number || 0) - (b.number || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+
+      if (modLessons.length < 2 || !Array.isArray(orderedLessonIds)) return null;
+
+      const prevNumbers = new Map(modLessons.map((l) => [l.id, l.number]));
+      const byId = new Map(modLessons.map((l) => [l.id, l]));
+      const finalOrder = [];
+      const seen = new Set();
+
+      for (const id of orderedLessonIds) {
+        if (byId.has(id) && !seen.has(id)) {
+          finalOrder.push(byId.get(id));
+          seen.add(id);
+        }
+      }
+      for (const l of modLessons) {
+        if (!seen.has(l.id)) finalOrder.push(l);
+      }
+
+      let changed = false;
+      finalOrder.forEach((lesson, idx) => {
+        const nextNum = idx + 1;
+        if (lesson.number !== nextNum) {
+          lesson.number = nextNum;
+          changed = true;
+        }
+      });
+
+      if (!changed) return null;
+      persist('reorderLessons');
+      return {
+        orderedIds: finalOrder.map((l) => l.id),
+        undo: () => {
+          for (const [id, num] of prevNumbers.entries()) {
+            const lesson = this.getLesson(id);
+            if (lesson) lesson.number = num;
+          }
+          persist('undoReorderLessons');
+        }
+      };
+    },
+
+    moveLessonOrder(lessonId, delta) {
+      const target = this.getLesson(lessonId);
+      if (!target || !delta) return null;
+      const modLessons = state.lessons
+        .filter((l) => l.moduleId === target.moduleId)
+        .sort((a, b) => (a.number || 0) - (b.number || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+      const idx = modLessons.findIndex((l) => l.id === lessonId);
+      const nextIdx = Math.max(0, Math.min(modLessons.length - 1, idx + delta));
+      if (idx < 0 || idx === nextIdx) return null;
+      const ids = modLessons.map((l) => l.id);
+      const [moved] = ids.splice(idx, 1);
+      ids.splice(nextIdx, 0, moved);
+      return this.reorderModuleLessons(target.moduleId, ids);
     },
 
     setViewMode(mode) {

@@ -145,4 +145,52 @@ describe('createStudyEngine core domain workflows', () => {
     engine.deleteModule(neuro.id);
     expect(engine.getExam(exam.id)).toBeNull();
   });
+
+  it('reorders lessons inside a module with undo and persists numbers', () => {
+    const engine = setupEngine();
+    const { mod } = engine.saveModule({ name: 'Ortopedia', iconKey: 'bone', colorKey: 'orange' });
+    const { lesson: l1 } = engine.saveLesson({ moduleId: mod.id, number: 1, title: 'Fêmur' });
+    const { lesson: l2 } = engine.saveLesson({ moduleId: mod.id, number: 2, title: 'Joelho' });
+    const { lesson: l3 } = engine.saveLesson({ moduleId: mod.id, number: 3, title: 'Ombro' });
+
+    const res = engine.reorderModuleLessons(mod.id, [l3.id, l1.id, l2.id]);
+    expect(res).not.toBeNull();
+    expect(engine.getLesson(l3.id).number).toBe(1);
+    expect(engine.getLesson(l1.id).number).toBe(2);
+    expect(engine.getLesson(l2.id).number).toBe(3);
+
+    // Move l1 up 1 position -> becomes #1
+    const stepRes = engine.moveLessonOrder(l1.id, -1);
+    expect(stepRes).not.toBeNull();
+    expect(engine.getLesson(l1.id).number).toBe(1);
+    expect(engine.getLesson(l3.id).number).toBe(2);
+
+    // Undo restores prior step
+    stepRes.undo();
+    expect(engine.getLesson(l3.id).number).toBe(1);
+    expect(engine.getLesson(l1.id).number).toBe(2);
+
+    // Undo initial reorder restores original sequence
+    res.undo();
+    expect(engine.getLesson(l1.id).number).toBe(1);
+    expect(engine.getLesson(l2.id).number).toBe(2);
+    expect(engine.getLesson(l3.id).number).toBe(3);
+  });
+
+  it('builds chronological agenda timeline and toggles Ocean Light/Dark theme', () => {
+    const engine = setupEngine('2026-11-30');
+    const { mod } = engine.saveModule({ name: 'Neurologia', iconKey: 'brain', colorKey: 'blue' });
+    engine.saveLesson({ moduleId: mod.id, number: 1, title: 'AVC', isStudied: true });
+
+    const tl = engine.getAgendaTimeline();
+    expect(tl.weekDays).toHaveLength(7);
+    expect(tl.tomorrow.length).toBe(1);
+    expect(tl.upcoming.length).toBe(2);
+
+    expect(engine.state.theme).toBe('oceano-light');
+    engine.toggleTheme();
+    expect(engine.state.theme).toBe('oceano-dark');
+    engine.setTheme('oceano-light');
+    expect(engine.state.theme).toBe('oceano-light');
+  });
 });

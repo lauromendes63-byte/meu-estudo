@@ -1,493 +1,362 @@
-import { clearChildren, createSquircleNode, el } from '../dom.js';
-import { getMedicalIconSvg, UI_ICONS } from '../../icons/medical-icons.js';
+import { clearChildren, createProgressRingNode, el } from '../dom.js';
+import { getDayParts } from '../../domain/dates.js';
 import { getColorConfig } from '../../icons/palette.js';
-import { formatDateDisplay } from '../../domain/dates.js';
-import { createSwipeListController } from '../gestures.js';
-import { showToast, triggerCelebration, vibrate } from '../feedback.js';
+import { UI_ICONS } from '../../icons/medical-icons.js';
+import { showToast, vibrate } from '../feedback.js';
 
-export function createStudyView({ engine, onQuickAddLesson, onViewLesson }) {
-  const segmentedEl = document.getElementById('study-segmented-control');
-  const btnRevisar = document.getElementById('btn-subtab-revisar');
-  const btnEstudar = document.getElementById('btn-subtab-estudar');
-  const countRevisarEl = document.getElementById('subtab-count-revisar');
-  const countEstudarEl = document.getElementById('subtab-count-estudar');
-  const paneRevisar = document.getElementById('subpane-revisar');
-  const paneEstudar = document.getElementById('subpane-estudar');
-  const revisoesListHost = document.getElementById('estudo-revisoes-list');
-  const moduleFiltersEl = document.getElementById('estudo-module-filters');
-  const pendentesListHost = document.getElementById('estudo-pendentes-list');
-  const btnQuickAdd = document.getElementById('btn-quick-add-lesson-estudo');
-  const statusRegion = document.getElementById('study-swipe-status');
+const STAGE_META = {
+  d1: { badge: 'D+1', label: '1ª revisão', cls: 'stage-pill--d1' },
+  d7: { badge: 'D+7', label: '2ª revisão', cls: 'stage-pill--d7' },
+  d30: { badge: 'D+30', label: '3ª revisão', cls: 'stage-pill--d30' }
+};
 
-  const swipeController = createSwipeListController({
-    getStatusEl: () => statusRegion,
-    onCommitItem: async (item) => {
-      const kind = item.dataset.swipeKind;
-      const lessonId = item.dataset.lessonId;
-      const stage = item.dataset.stage;
+export function createStudyView({ engine, onViewLesson }) {
+  const weekStripEl = document.getElementById('agenda-week-strip');
+  const weekSummaryEl = document.getElementById('agenda-week-summary');
+  const timelineEl = document.getElementById('agenda-timeline-list');
+  const unstudiedEl = document.getElementById('agenda-unstudied-wrap');
+  const liveRegion = document.getElementById('sr-live-region');
 
-      if (kind === 'review' && lessonId && stage) {
-        const res = engine.completeReview(lessonId, stage);
-        if (!res) return;
-        const doneAll = res.remainingToday === 0;
-        vibrate(doneAll ? [16, 30, 16] : [12, 22, 12]);
-        triggerCelebration({ fullDayComplete: doneAll });
-        showToast({
-          message: doneAll
-            ? 'Todas as revisões de hoje concluídas'
-            : `Revisão ${stage.toUpperCase()} concluída`,
-          undoFn: res.undo
-        });
-      } else if (kind === 'study' && lessonId) {
-        const res = engine.toggleLessonStudied(lessonId);
-        if (!res) return;
-        vibrate([12, 22, 12]);
-        triggerCelebration();
-        showToast({
-          message: 'Aula concluída — D+1, D+7 e D+30 agendados',
-          undoFn: res.undo
-        });
-      }
-    }
-  });
+  const pendingCollapseIds = new Set();
 
-  function switchSubTab(target) {
-    engine.state.studySubTab = target === 'estudar' ? 'estudar' : 'revisar';
-    render();
-    refreshVisibleLists();
-  }
-
-  btnRevisar?.addEventListener('click', () => {
-    vibrate(8);
-    switchSubTab('revisar');
-  });
-  btnEstudar?.addEventListener('click', () => {
-    vibrate(8);
-    switchSubTab('estudar');
-  });
-  btnQuickAdd?.addEventListener('click', () => {
-    const preMod =
-      engine.state.estudoModuleFilter !== 'all' ? engine.state.estudoModuleFilter : null;
-    onQuickAddLesson?.(preMod);
-  });
-
-  function buildReviewSwipeItem(item) {
-    const mod = engine.getModule(item.lesson.moduleId);
-    const colorObj = getColorConfig(mod?.colorKey);
-    const numStr = `Aula ${String(item.lesson.number).padStart(2, '0')}`;
-    const stageLabel = item.stage.toUpperCase();
-    const isOverdue = item.status === 'atrasada';
-
-    const actionBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'SwipeableList-action touch-target',
-        dataset: { direction: 'right' }
-      },
-      el('span', { textContent: `Concluir ${stageLabel}` }),
-      el('span', { className: 'visually-hidden', textContent: ` ${item.lesson.title}` })
-    );
-
-    const content = el(
-      'div',
-      {
-        className: 'SwipeableList-content'
-      },
-      createSquircleNode(getMedicalIconSvg(mod?.iconKey || 'heart'), colorObj, 'module-squircle--sm'),
-      el(
-        'div',
-        { className: 'lesson-card-main' },
-        el(
-          'div',
-          { className: 'lesson-meta-row' },
-          el('span', {
-            className: `badge-pill ${isOverdue ? 'badge-pill--danger' : 'badge-pill--warning'} tabular-nums`,
-            textContent: stageLabel
-          }),
-          el('span', {
-            className: 'badge-pill badge-pill--neutral',
-            textContent: mod ? mod.name : 'Módulo'
-          }),
-          isOverdue
-            ? el('span', {
-                className: 'tabular-nums',
-                style: 'font-size: 0.7rem; color: var(--tone-danger); font-weight: 600;',
-                textContent: formatDateDisplay(item.dueDate)
-              })
-            : null
-        ),
-        el(
-          'h4',
-          { className: 'lesson-title SwipeableList-label' },
-          el('button', {
-            type: 'button',
-            className: 'card-open-trigger',
-            'aria-label': `Abrir ${item.lesson.title}`,
-            textContent: item.lesson.title,
-            onClick: () => onViewLesson?.(item.lesson.id)
-          })
-        ),
-        el('p', { className: 'lesson-preview tabular-nums', textContent: numStr })
-      ),
-      actionBtn
-    );
-
-    const li = el(
-      'li',
-      {
-        className: 'SwipeableList-item',
-        dataset: {
-          key: `rev:${item.lesson.id}:${item.stage}`,
-          swipeKind: 'review',
-          lessonId: item.lesson.id,
-          stage: item.stage
-        }
-      },
-      el('div', { className: 'SwipeableList-track' }, content)
-    );
-    return li;
-  }
-
-  function buildStudySwipeItem(lesson) {
-    const mod = engine.getModule(lesson.moduleId);
-    const colorObj = getColorConfig(mod?.colorKey);
-    const numStr = `Aula ${String(lesson.number).padStart(2, '0')}`;
-
-    const actionBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'SwipeableList-action touch-target',
-        dataset: { direction: 'right' }
-      },
-      el('span', { textContent: 'Estudada' }),
-      el('span', { className: 'visually-hidden', textContent: ` ${lesson.title}` })
-    );
-
-    const content = el(
-      'div',
-      {
-        className: 'SwipeableList-content'
-      },
-      createSquircleNode(getMedicalIconSvg(mod?.iconKey || 'heart'), colorObj, 'module-squircle--sm'),
-      el(
-        'div',
-        { className: 'lesson-card-main' },
-        el(
-          'div',
-          { className: 'lesson-meta-row' },
-          el('span', {
-            className: 'lesson-num-tag',
-            style: `background-color: ${colorObj.bg}; color: ${colorObj.text}; border-color: ${colorObj.border};`,
-            textContent: numStr
-          }),
-          el('span', {
-            className: 'badge-pill badge-pill--neutral',
-            textContent: mod ? mod.name : 'Módulo'
-          })
-        ),
-        el(
-          'h4',
-          { className: 'lesson-title SwipeableList-label' },
-          el('button', {
-            type: 'button',
-            className: 'card-open-trigger',
-            'aria-label': `Abrir ${lesson.title}`,
-            textContent: lesson.title,
-            onClick: () => onViewLesson?.(lesson.id)
-          })
-        ),
-        lesson.notes
-          ? el('p', { className: 'lesson-preview', textContent: lesson.notes.replace(/\n+/g, ' ') })
-          : null
-      ),
-      actionBtn
-    );
-
-    return el(
-      'li',
-      {
-        className: 'SwipeableList-item',
-        dataset: {
-          key: `study:${lesson.id}`,
-          swipeKind: 'study',
-          lessonId: lesson.id
-        }
-      },
-      el('div', { className: 'SwipeableList-track' }, content)
-    );
-  }
-
-  function renderReviewsPane(overdue, dueToday) {
-    if (!revisoesListHost) return;
-    clearChildren(revisoesListHost);
-
-    const total = overdue.length + dueToday.length;
-    if (total === 0) {
-      const upcoming = engine.getUpcomingReviews(5);
-      const upcomingNodes =
-        upcoming.length > 0
-          ? el(
-              'div',
-              { className: 'upcoming-card' },
-              el('span', {
-                className: 'field-label',
-                textContent: 'Próximas revisões agendadas'
-              }),
-              el(
-                'div',
-                { className: 'upcoming-list' },
-                ...upcoming.map((item) => {
-                  const mod = engine.getModule(item.lesson.moduleId);
-                  return el(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'upcoming-row',
-                      onClick: () => onViewLesson?.(item.lesson.id)
-                    },
-                    el(
-                      'div',
-                      { style: 'min-width: 0; flex: 1;' },
-                      el('div', {
-                        style: 'font-size: 0.82rem; font-weight: 600; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
-                        textContent: item.lesson.title
-                      }),
-                      el('div', {
-                        style: 'font-size: 0.72rem; color: var(--ink-muted);',
-                        textContent: `${mod ? mod.name : 'Módulo'} • ${item.stage.toUpperCase()}`
-                      })
-                    ),
-                    el('span', {
-                      className: 'badge-pill badge-pill--navy tabular-nums',
-                      textContent: formatDateDisplay(item.dueDate)
-                    })
-                  );
-                })
-              )
-            )
-          : null;
-
-      revisoesListHost.appendChild(
-        el(
-          'div',
-          { className: 'empty-card' },
-          el('div', { className: 'empty-icon-box', innerHTML: UI_ICONS.check, 'aria-hidden': 'true' }),
-          el('h3', { className: 'empty-title', textContent: 'Revisões em dia' }),
-          el('p', {
-            className: 'empty-copy',
-            textContent: 'Nenhum ciclo D+1, D+7 ou D+30 pendente para hoje.'
-          }),
-          upcomingNodes
-        )
-      );
-      return;
-    }
-
-    revisoesListHost.appendChild(
-      el(
-        'div',
-        { className: 'swipe-hint-bar' },
-        el('span', { textContent: 'Deslize o card para concluir ou toque no botão' }),
-        el('span', { className: 'tabular-nums', textContent: `${total} no foco` })
-      )
-    );
-
-    if (overdue.length > 0) {
-      revisoesListHost.appendChild(
-        el(
-          'div',
-          { className: 'study-group-header' },
-          el('h3', {
-            id: 'heading-overdue-reviews',
-            className: 'study-group-title is-danger',
-            tabIndex: -1,
-            textContent: `Em atraso (${overdue.length})`
-          })
-        )
-      );
-      const ulOverdue = el(
-        'ul',
-        {
-          className: 'SwipeableList',
-          role: 'list',
-          'aria-labelledby': 'heading-overdue-reviews'
-        },
-        ...overdue.map(buildReviewSwipeItem)
-      );
-      swipeController.setupList(ulOverdue);
-      revisoesListHost.appendChild(ulOverdue);
-    }
-
-    if (dueToday.length > 0) {
-      revisoesListHost.appendChild(
-        el(
-          'div',
-          { className: 'study-group-header' },
-          el('h3', {
-            id: 'heading-today-reviews',
-            className: 'study-group-title is-warning',
-            tabIndex: -1,
-            textContent: `Vencendo hoje (${dueToday.length})`
-          })
-        )
-      );
-      const ulToday = el(
-        'ul',
-        {
-          className: 'SwipeableList',
-          role: 'list',
-          'aria-labelledby': 'heading-today-reviews'
-        },
-        ...dueToday.map(buildReviewSwipeItem)
-      );
-      swipeController.setupList(ulToday);
-      revisoesListHost.appendChild(ulToday);
-    }
-  }
-
-  function renderUnstudiedPane(unstudied) {
-    if (moduleFiltersEl) {
-      clearChildren(moduleFiltersEl);
-      if (engine.state.modules.length > 0 && unstudied.length > 0) {
-        const countsByMod = new Map();
-        for (const l of unstudied) {
-          countsByMod.set(l.moduleId, (countsByMod.get(l.moduleId) || 0) + 1);
-        }
-
-        const chips = [
-          el(
-            'button',
-            {
-              type: 'button',
-              className: `filter-chip ${engine.state.estudoModuleFilter === 'all' ? 'is-active' : ''}`,
-              onClick: () => {
-                engine.state.estudoModuleFilter = 'all';
-                render();
-                refreshVisibleLists();
-              }
-            },
-            el('span', { textContent: 'Todos' }),
-            el('span', { className: 'tabular-nums', textContent: String(unstudied.length) })
-          )
-        ];
-
-        for (const mod of engine.state.modules) {
-          const count = countsByMod.get(mod.id) || 0;
-          if (count === 0) continue;
-          const isActive = engine.state.estudoModuleFilter === mod.id;
-          chips.push(
-            el(
-              'button',
-              {
-                type: 'button',
-                className: `filter-chip ${isActive ? 'is-active' : ''}`,
-                onClick: () => {
-                  engine.state.estudoModuleFilter = mod.id;
-                  render();
-                  refreshVisibleLists();
-                }
-              },
-              el('span', { textContent: mod.name }),
-              el('span', { className: 'tabular-nums', textContent: String(count) })
-            )
-          );
-        }
-        moduleFiltersEl.append(...chips);
-      }
-    }
-
-    if (!pendentesListHost) return;
-    clearChildren(pendentesListHost);
-
-    const activeFilter = engine.state.estudoModuleFilter;
-    const filtered =
-      activeFilter && activeFilter !== 'all'
-        ? unstudied.filter((l) => l.moduleId === activeFilter)
-        : unstudied;
-
-    if (filtered.length === 0) {
-      pendentesListHost.appendChild(
-        el(
-          'div',
-          { className: 'empty-card' },
-          el('div', { className: 'empty-icon-box', innerHTML: UI_ICONS.book, 'aria-hidden': 'true' }),
-          el('h3', { className: 'empty-title', textContent: 'Sem aulas na fila' }),
-          el('p', {
-            className: 'empty-copy',
-            textContent: 'Todas as aulas cadastradas foram estudadas ou nenhum módulo possui pendências.'
-          }),
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'btn-primary',
-              style: 'margin-top: 16px;',
-              onClick: () => onQuickAddLesson?.(null)
-            },
-            el('span', { innerHTML: UI_ICONS.plus, 'aria-hidden': 'true' }),
-            el('span', { textContent: 'Adicionar Nova Aula' })
-          )
-        )
-      );
-      return;
-    }
-
-    pendentesListHost.append(
-      el(
-        'div',
-        { className: 'study-group-header' },
-        el('h3', {
-          id: 'heading-pending-lessons',
-          className: 'study-group-title is-navy',
-          tabIndex: -1,
-          textContent: `Fila de estudo (${filtered.length})`
-        })
-      )
-    );
-
-    const ulPending = el(
-      'ul',
-      {
-        className: 'SwipeableList',
-        role: 'list',
-        'aria-labelledby': 'heading-pending-lessons'
-      },
-      ...filtered.map(buildStudySwipeItem)
-    );
-    swipeController.setupList(ulPending);
-    pendentesListHost.appendChild(ulPending);
-  }
-
-  function refreshVisibleLists() {
+  function announce(message) {
+    if (!liveRegion) return;
+    liveRegion.textContent = '';
     requestAnimationFrame(() => {
-      document.querySelectorAll('#tab-estudo .SwipeableList').forEach((list) => {
-        swipeController.refresh(list);
-      });
+      liveRegion.textContent = message;
     });
   }
 
-  function render() {
-    const overdue = engine.getReviewsOverdue();
-    const dueToday = engine.getReviewsDueToday();
-    const unstudied = engine.state.lessons.filter((l) => !l.isStudied);
-    const totalReviews = overdue.length + dueToday.length;
+  function handleCompleteReview(item, checkBtn, rowWrap) {
+    const key = `${item.lesson.id}:${item.stage}`;
+    if (pendingCollapseIds.has(key)) return;
+    pendingCollapseIds.add(key);
 
-    if (countRevisarEl) countRevisarEl.textContent = String(totalReviews);
-    if (countEstudarEl) countEstudarEl.textContent = String(unstudied.length);
+    checkBtn.classList.add('is-done');
+    vibrate(14);
 
-    const activeSubTab = engine.state.studySubTab || 'revisar';
-    if (segmentedEl) segmentedEl.dataset.active = activeSubTab;
-    btnRevisar?.classList.toggle('is-active', activeSubTab === 'revisar');
-    btnEstudar?.classList.toggle('is-active', activeSubTab === 'estudar');
+    setTimeout(() => {
+      rowWrap?.classList.add('leaving');
+    }, 140);
 
-    if (paneRevisar) paneRevisar.hidden = activeSubTab !== 'revisar';
-    if (paneEstudar) paneEstudar.hidden = activeSubTab !== 'estudar';
-
-    renderReviewsPane(overdue, dueToday);
-    renderUnstudiedPane(unstudied);
+    setTimeout(() => {
+      pendingCollapseIds.delete(key);
+      const res = engine.completeReview(item.lesson.id, item.stage);
+      if (!res) return;
+      const stageTag = STAGE_META[item.stage]?.badge || item.stage.toUpperCase();
+      announce(`Revisão ${stageTag} concluída para ${item.lesson.title}.`);
+      showToast({
+        message: `Revisão ${stageTag} concluída · ${item.lesson.title}`,
+        undoFn: res.undo
+      });
+    }, 450);
   }
 
-  return { render, refreshVisibleLists };
+  function handleMarkStudied(lesson, checkBtn, rowWrap) {
+    const key = `study:${lesson.id}`;
+    if (pendingCollapseIds.has(key)) return;
+    pendingCollapseIds.add(key);
+
+    checkBtn.classList.add('is-done');
+    vibrate(14);
+
+    setTimeout(() => {
+      rowWrap?.classList.add('leaving');
+    }, 140);
+
+    setTimeout(() => {
+      pendingCollapseIds.delete(key);
+      const res = engine.toggleLessonStudied(lesson.id);
+      if (!res) return;
+      announce(`${lesson.title} marcada como estudada. Revisões agendadas.`);
+      showToast({
+        message: `Estudada · revisões D+1, D+7 e D+30 agendadas`,
+        undoFn: res.undo
+      });
+    }, 450);
+  }
+
+  function createReviewRow(item, showDateSuffix = false) {
+    const mod = engine.getModule(item.lesson.moduleId);
+    const colorObj = getColorConfig(mod?.colorKey);
+    const meta = STAGE_META[item.stage] || STAGE_META.d1;
+    const dateSuffix = showDateSuffix ? ` · ${getDayParts(item.dueDate).shortLabel}` : '';
+
+    const checkBtn = el('button', {
+      type: 'button',
+      className: 'circle-check',
+      style: `--h: ${colorObj.hue};`,
+      'aria-label': `Concluir revisão ${meta.badge} de ${item.lesson.title}`,
+      innerHTML: UI_ICONS.check
+    });
+
+    const row = el(
+      'div',
+      { className: 'rev-row' },
+      checkBtn,
+      el(
+        'div',
+        { className: 'rev-main' },
+        el('button', {
+          type: 'button',
+          className: 'card-open-trigger rev-title',
+          textContent: item.lesson.title,
+          onClick: () => onViewLesson?.(item.lesson.id)
+        }),
+        el('span', {
+          className: 'rev-sub',
+          textContent: `${mod ? mod.name : 'Módulo'} · ${meta.label}${dateSuffix}`
+        })
+      ),
+      el('span', { className: `stage-pill ${meta.cls} tabular-nums`, textContent: meta.badge })
+    );
+
+    const wrap = el('div', { className: 'row-wrap' }, el('div', { className: 'row-inner' }, row));
+    checkBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleCompleteReview(item, checkBtn, wrap);
+    });
+
+    return wrap;
+  }
+
+  function renderWeekStrip(timeline) {
+    if (!weekStripEl) return;
+    clearChildren(weekStripEl);
+
+    const selDay = engine.state.selectedAgendaDay;
+
+    for (const day of timeline.weekDays) {
+      const parts = getDayParts(day.dateStr);
+      const dotsCount = Math.min(day.count, 3);
+      const isSelected = selDay === day.offset;
+
+      const dotsWrap = el(
+        'span',
+        { className: 'wday-dots', 'aria-hidden': 'true' },
+        ...Array.from({ length: dotsCount }, () => el('span', { className: 'wday-dot' }))
+      );
+
+      const btn = el(
+        'button',
+        {
+          type: 'button',
+          className: `wday-btn ${day.offset === 0 ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}`.trim(),
+          'aria-pressed': String(isSelected),
+          'aria-label': `${parts.mediumLabel}, ${day.count} revisão${day.count === 1 ? '' : 'ões'}`,
+          onClick: () => {
+            vibrate(6);
+            engine.state.selectedAgendaDay = isSelected ? null : day.offset;
+            render();
+          }
+        },
+        el('span', { className: 'wday-name', textContent: parts.weekday }),
+        el('span', { className: 'wday-num tabular-nums', textContent: parts.dayNum }),
+        dotsWrap
+      );
+
+      weekStripEl.appendChild(btn);
+    }
+  }
+
+  function renderWeekSummary(timeline) {
+    if (!weekSummaryEl) return;
+    clearChildren(weekSummaryEl);
+
+    const ratio = timeline.weekTotalCount > 0 ? timeline.weekDoneCount / timeline.weekTotalCount : 1;
+    const pct = Math.round(ratio * 100);
+
+    const pills = [];
+    if (timeline.overdue.length > 0) {
+      pills.push(
+        el('span', {
+          className: 'pill-warn tabular-nums',
+          textContent: `${timeline.overdue.length} atrasada${timeline.overdue.length > 1 ? 's' : ''}`
+        })
+      );
+    }
+    pills.push(
+      el('span', {
+        className: 'pill-ok tabular-nums',
+        textContent: `${timeline.today.length} para hoje`
+      })
+    );
+    pills.push(
+      el('span', {
+        className: 'pill-neutral tabular-nums',
+        textContent: `${timeline.tomorrow.length} amanhã`
+      })
+    );
+
+    const card = el(
+      'div',
+      { className: 'surf week-summary-card' },
+      createProgressRingNode({
+        ratio,
+        size: 56,
+        strokeWidth: 5,
+        color: 'var(--acc)',
+        label: `${pct}%`
+      }),
+      el(
+        'div',
+        { className: 'week-summary-body' },
+        el(
+          'div',
+          { className: 'week-summary-title' },
+          el('strong', {
+            className: 'tabular-nums',
+            textContent: `${timeline.weekDoneCount} de ${timeline.weekTotalCount} `
+          }),
+          'revisões na semana'
+        ),
+        el('div', { className: 'week-summary-pills' }, ...pills)
+      )
+    );
+
+    weekSummaryEl.appendChild(card);
+  }
+
+  function renderTimeline(timeline) {
+    if (!timelineEl) return;
+    clearChildren(timelineEl);
+
+    const selDay = engine.state.selectedAgendaDay;
+    let groups = [];
+
+    if (selDay !== null && timeline.weekDays[selDay]) {
+      const dayObj = timeline.weekDays[selDay];
+      const parts = getDayParts(dayObj.dateStr);
+      groups = [
+        {
+          key: 'selected',
+          label: selDay === 0 ? 'Hoje (inclui atrasadas)' : parts.mediumLabel,
+          isLate: false,
+          items: dayObj.items,
+          showDate: false
+        }
+      ];
+    } else {
+      groups = [
+        { key: 'overdue', label: 'Atrasadas', isLate: true, items: timeline.overdue, showDate: true },
+        { key: 'today', label: 'Hoje', isLate: false, items: timeline.today, showDate: false },
+        { key: 'tomorrow', label: 'Amanhã', isLate: false, items: timeline.tomorrow, showDate: false },
+        { key: 'upcoming', label: 'Próximos dias', isLate: false, items: timeline.upcoming, showDate: true }
+      ].filter((g) => g.items.length > 0);
+    }
+
+    if (groups.length === 0) {
+      timelineEl.appendChild(
+        el(
+          'div',
+          { className: 'surf empty-card', style: 'margin-top: 16px;' },
+          el('h3', { className: 'empty-title', textContent: 'Agenda em dia' }),
+          el('p', {
+            className: 'empty-copy',
+            textContent:
+              'Nenhuma revisão pendente no momento. Marque uma aula como estudada para iniciar o ciclo D+1, D+7 e D+30.'
+          })
+        )
+      );
+      return;
+    }
+
+    for (const grp of groups) {
+      timelineEl.appendChild(
+        el(
+          'div',
+          { className: `section-label-row ${grp.isLate ? 'is-late' : ''}`.trim() },
+          el('span', { textContent: grp.label }),
+          el('span', { className: 'tabular-nums', textContent: String(grp.items.length) })
+        )
+      );
+
+      const card = el('div', { className: 'surf group-card' });
+      if (grp.items.length === 0) {
+        card.appendChild(
+          el(
+            'div',
+            { className: 'empty-card', style: 'padding: 24px 16px;' },
+            el('p', { className: 'empty-copy', style: 'margin: 0;', textContent: 'Dia livre — nenhuma revisão agendada.' })
+          )
+        );
+      } else {
+        for (const item of grp.items) {
+          card.appendChild(createReviewRow(item, grp.showDate));
+        }
+      }
+      timelineEl.appendChild(card);
+    }
+  }
+
+  function renderUnstudiedSection() {
+    if (!unstudiedEl) return;
+    clearChildren(unstudiedEl);
+
+    const pendingLessons = engine.getPendingStudyLessons();
+    if (pendingLessons.length === 0) return;
+
+    unstudiedEl.appendChild(
+      el(
+        'div',
+        { className: 'section-label-row' },
+        el('span', { textContent: 'Aulas a estudar' }),
+        el('span', { className: 'tabular-nums', textContent: String(pendingLessons.length) })
+      )
+    );
+
+    const card = el('div', { className: 'surf group-card' });
+    for (const lesson of pendingLessons.slice(0, 8)) {
+      const mod = engine.getModule(lesson.moduleId);
+      const colorObj = getColorConfig(mod?.colorKey);
+
+      const checkBtn = el('button', {
+        type: 'button',
+        className: 'circle-check',
+        style: `--h: ${colorObj.hue};`,
+        'aria-label': `Marcar ${lesson.title} como estudada`,
+        innerHTML: UI_ICONS.check
+      });
+
+      const row = el(
+        'div',
+        { className: 'rev-row' },
+        checkBtn,
+        el(
+          'div',
+          { className: 'rev-main' },
+          el('button', {
+            type: 'button',
+            className: 'card-open-trigger rev-title',
+            textContent: lesson.title,
+            onClick: () => onViewLesson?.(lesson.id)
+          }),
+          el('span', {
+            className: 'rev-sub',
+            textContent: `${mod ? mod.name : 'Módulo'} · Aula ${String(lesson.number).padStart(2, '0')}`
+          })
+        ),
+        el('span', { className: 'pill-neutral', textContent: 'estudar' })
+      );
+
+      const wrap = el('div', { className: 'row-wrap' }, el('div', { className: 'row-inner' }, row));
+      checkBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleMarkStudied(lesson, checkBtn, wrap);
+      });
+      card.appendChild(wrap);
+    }
+
+    unstudiedEl.appendChild(card);
+  }
+
+  function render() {
+    const timeline = engine.getAgendaTimeline();
+    renderWeekStrip(timeline);
+    renderWeekSummary(timeline);
+    renderTimeline(timeline);
+    renderUnstudiedSection();
+  }
+
+  return { render };
 }

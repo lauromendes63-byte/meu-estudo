@@ -1,169 +1,63 @@
-import { clearChildren, createSquircleNode, el } from '../dom.js';
+import { clearChildren, createProgressRingNode, createSquircleNode, el } from '../dom.js';
 import { getMedicalIconSvg, QUICK_SPECIALTY_PRESETS, UI_ICONS } from '../../icons/medical-icons.js';
 import { getColorConfig } from '../../icons/palette.js';
-import { reconcileKeyedList } from '../reconcile.js';
 import { showToast, vibrate } from '../feedback.js';
 
 export function createModulesView({
   engine,
   onOpenModuleDetail,
-  onOpenCreateModule,
-  onQuickAddLesson
+  onOpenCreateModule
 }) {
+  const statsEl = document.getElementById('modules-stats');
   const countBadge = document.getElementById('modules-count-badge');
   const listEl = document.getElementById('modulos-list');
   const btnCreateModule = document.getElementById('btn-open-create-module');
-  const btnViewList = document.getElementById('btn-view-list');
-  const btnViewGrid = document.getElementById('btn-view-grid');
 
-  btnCreateModule?.addEventListener('click', () => onOpenCreateModule?.(null));
-  btnViewList?.addEventListener('click', () => {
+  btnCreateModule?.addEventListener('click', () => {
     vibrate(8);
-    engine.setViewMode('list');
-  });
-  btnViewGrid?.addEventListener('click', () => {
-    vibrate(8);
-    engine.setViewMode('grid');
+    onOpenCreateModule?.(null);
   });
 
-  function createQuickAddButton(mod) {
-    const btn = el('button', {
-      type: 'button',
-      className: 'icon-btn-sm touch-target',
-      'aria-label': `Nova aula em ${mod.name}`,
-      title: `Adicionar aula em ${mod.name}`,
-      innerHTML: UI_ICONS.plus,
-      onClick: (event) => {
-        event.stopPropagation();
-        vibrate(10);
-        onQuickAddLesson?.(mod.id);
-      }
-    });
-    return btn;
-  }
+  function renderStats() {
+    if (!statsEl) return;
+    clearChildren(statsEl);
 
-  function createModuleCardNode(mod) {
-    return el('article', {
-      className: 'module-card'
-    });
-  }
+    const totalLessons = engine.state.lessons.length;
+    const studiedLessons = engine.state.lessons.filter((l) => l.isStudied).length;
+    const unstudied = totalLessons - studiedLessons;
+    const dueToday = engine.getPendingReviews().length;
+    const pct = totalLessons > 0 ? Math.round((studiedLessons / totalLessons) * 100) : 0;
 
-  function patchModuleCardNode(card, mod, isGrid) {
-    const colorObj = getColorConfig(mod.colorKey);
-    const prog = engine.getModuleProgress(mod.id);
-    const iconSvg = getMedicalIconSvg(mod.iconKey);
-
-    card.className = isGrid ? 'module-card module-grid-card' : 'module-card';
-    card.style.borderLeftWidth = isGrid ? '1px' : '3px';
-    card.style.borderLeftColor = isGrid ? '' : colorObj.hex;
-
-    const pills = [];
-    if (prog.pendingReviews > 0) {
-      pills.push(
-        el(
-          'span',
-          { className: 'badge-pill badge-pill--danger tabular-nums' },
-          el('span', { className: 'badge-dot', 'aria-hidden': 'true' }),
-          `${prog.pendingReviews} rev.`
-        )
-      );
-    }
-    if (prog.pendingStudy > 0) {
-      pills.push(
-        el(
-          'span',
-          { className: 'badge-pill badge-pill--warning tabular-nums' },
-          `${prog.pendingStudy} pendente${prog.pendingStudy > 1 ? 's' : ''}`
-        )
-      );
-    }
-    if (prog.totalCount === 0) {
-      pills.push(el('span', { className: 'badge-pill badge-pill--neutral' }, 'Sem aulas'));
-    }
-
-    const progressTrack = el(
-      'div',
-      { className: 'module-progress-track', 'aria-hidden': 'true' },
-      el('div', {
-        className: 'module-progress-fill',
-        style: `width: ${prog.percent}%; background-color: ${colorObj.hex};`
-      })
-    );
-
-    clearChildren(card);
-
-    if (isGrid) {
-      const top = el(
-        'div',
-        { className: 'module-card-top' },
-        createSquircleNode(iconSvg, colorObj),
-        createQuickAddButton(mod)
-      );
-      const title = el(
-        'h3',
-        { className: 'module-grid-title' },
-        el('button', {
-          type: 'button',
-          className: 'card-open-trigger',
-          'aria-label': `Abrir módulo ${mod.name}`,
-          textContent: mod.name,
-          onClick: () => onOpenModuleDetail?.(mod.id)
-        })
-      );
-      const footer = el(
-        'div',
-        { className: 'module-grid-footer' },
-        el('span', { className: 'tabular-nums', textContent: `${prog.studiedCount}/${prog.totalCount} aulas` }),
-        el('span', { className: 'tabular-nums', style: `color: ${colorObj.text}; font-weight: 600;`, textContent: `${prog.percent}%` })
-      );
-      const badgeWrap = pills.length > 0 ? el('div', { className: 'module-card-meta' }, pills[0]) : null;
-      card.append(top, title, badgeWrap || el('div', { className: 'module-card-meta' }), footer, progressTrack);
-      return;
-    }
-
-    const row = el(
-      'div',
-      { className: 'module-card-row' },
-      createSquircleNode(iconSvg, colorObj),
+    statsEl.append(
       el(
         'div',
-        { className: 'module-card-body' },
-        el(
-          'div',
-          { className: 'module-card-top' },
-          el(
-            'h3',
-            { className: 'module-card-title' },
-            el('button', {
-              type: 'button',
-              className: 'card-open-trigger',
-              'aria-label': `Abrir módulo ${mod.name}`,
-              textContent: mod.name,
-              onClick: () => onOpenModuleDetail?.(mod.id)
-            })
-          ),
-          el('span', {
-            className: 'tabular-nums',
-            style: `color: ${colorObj.text}; font-size: 0.78rem; font-weight: 600; flex-shrink: 0;`,
-            textContent: `${prog.percent}%`
-          })
-        ),
-        el(
-          'div',
-          { className: 'module-card-meta' },
-          el('span', { className: 'tabular-nums', textContent: `${prog.studiedCount}/${prog.totalCount} aulas` }),
-          ...pills
-        ),
-        progressTrack
+        { className: 'surf stat-card' },
+        el('div', { className: 'stat-num tabular-nums', textContent: String(unstudied) }),
+        el('div', {
+          className: 'stat-label',
+          textContent: unstudied === 1 ? 'aula a estudar' : 'aulas a estudar'
+        })
       ),
-      createQuickAddButton(mod)
+      el(
+        'div',
+        { className: 'surf stat-card' },
+        el('div', { className: 'stat-num tabular-nums', textContent: String(dueToday) }),
+        el('div', {
+          className: 'stat-label',
+          textContent: dueToday === 1 ? 'revisão hoje' : 'revisões hoje'
+        })
+      ),
+      el(
+        'div',
+        { className: 'surf stat-card' },
+        el('div', { className: 'stat-num tabular-nums', textContent: `${pct}%` }),
+        el('div', { className: 'stat-label', textContent: 'progresso geral' })
+      )
     );
-    card.appendChild(row);
   }
 
   function renderEmptyState() {
     clearChildren(listEl);
-    listEl.className = 'modules-list';
 
     const presetButtons = QUICK_SPECIALTY_PRESETS.slice(0, 6).map((preset) => {
       const colorObj = getColorConfig(preset.color);
@@ -173,7 +67,7 @@ export function createModulesView({
           type: 'button',
           className: 'preset-btn',
           onClick: () => {
-            vibrate(14);
+            vibrate(12);
             engine.saveModule({
               name: preset.name,
               iconKey: preset.icon,
@@ -183,18 +77,18 @@ export function createModulesView({
           }
         },
         createSquircleNode(getMedicalIconSvg(preset.icon), colorObj, 'module-squircle--sm'),
-        el('span', { className: 'preset-label', textContent: preset.short })
+        el('span', { textContent: preset.short })
       );
     });
 
-    const emptyCard = el(
+    const card = el(
       'div',
-      { className: 'empty-card' },
+      { className: 'surf empty-card' },
       el('div', { className: 'empty-icon-box', innerHTML: UI_ICONS.book, 'aria-hidden': 'true' }),
       el('h3', { className: 'empty-title', textContent: 'Seu caderno médico' }),
       el('p', {
         className: 'empty-copy',
-        textContent: 'Toque em um eixo clínico para criar instantaneamente ou personalize seu primeiro módulo.'
+        textContent: 'Toque em uma especialidade abaixo para começar ou crie seu próprio módulo.'
       }),
       el('div', { className: 'presets-grid' }, ...presetButtons),
       el(
@@ -205,23 +99,20 @@ export function createModulesView({
           style: 'width: 100%; margin-top: 16px;',
           onClick: () => onOpenCreateModule?.(null)
         },
-        el('span', { innerHTML: UI_ICONS.plus, 'aria-hidden': 'true' }),
-        el('span', { textContent: 'Personalizar Novo Módulo' })
+        el('span', { textContent: '+ Personalizar novo módulo' })
       )
     );
 
-    listEl.appendChild(emptyCard);
+    listEl.appendChild(card);
   }
 
   function render() {
+    renderStats();
+
     const modules = engine.state.modules;
     if (countBadge) {
       countBadge.textContent = String(modules.length);
     }
-
-    const isGrid = engine.state.moduleViewMode === 'grid';
-    btnViewList?.classList.toggle('is-active', !isGrid);
-    btnViewGrid?.classList.toggle('is-active', isGrid);
 
     if (!listEl) return;
 
@@ -230,20 +121,75 @@ export function createModulesView({
       return;
     }
 
-    // Se saiu do estado vazio, limpa o empty-card antes da reconciliação por chave
-    if (listEl.querySelector('.empty-card')) {
-      clearChildren(listEl);
+    clearChildren(listEl);
+
+    const card = el('div', { className: 'surf group-card' });
+
+    for (const mod of modules) {
+      const colorObj = getColorConfig(mod.colorKey);
+      const prog = engine.getModuleProgress(mod.id);
+      const ratio = prog.totalCount > 0 ? prog.studiedCount / prog.totalCount : 0;
+
+      const trailingNodes = [];
+      if (prog.pendingStudy > 0) {
+        trailingNodes.push(
+          el('span', {
+            className: 'pill-warn tabular-nums',
+            title: `${prog.pendingStudy} a estudar`,
+            textContent: String(prog.pendingStudy)
+          })
+        );
+      } else if (prog.totalCount > 0) {
+        trailingNodes.push(el('span', { className: 'pill-ok', textContent: 'em dia' }));
+      } else {
+        trailingNodes.push(el('span', { className: 'pill-neutral', textContent: 'vazio' }));
+      }
+
+      trailingNodes.push(
+        el('span', {
+          className: 'chev-muted icon-sm',
+          innerHTML: UI_ICONS.chevronRight,
+          'aria-hidden': 'true'
+        })
+      );
+
+      const row = el(
+        'div',
+        { className: 'module-row', dataset: { key: mod.id } },
+        createProgressRingNode({
+          ratio,
+          size: 38,
+          strokeWidth: 4,
+          color: colorObj.ring || colorObj.hex
+        }),
+        el(
+          'div',
+          { className: 'module-info' },
+          el('button', {
+            type: 'button',
+            className: 'card-open-trigger module-name',
+            'aria-label': `Abrir módulo ${mod.name}`,
+            textContent: mod.name,
+            onClick: () => {
+              vibrate(8);
+              onOpenModuleDetail?.(mod.id);
+            }
+          }),
+          el('span', {
+            className: 'module-meta tabular-nums',
+            textContent:
+              prog.totalCount === 0
+                ? 'Nenhuma aula cadastrada'
+                : `${prog.studiedCount} de ${prog.totalCount} aulas`
+          })
+        ),
+        el('div', { className: 'module-trailing' }, ...trailingNodes)
+      );
+
+      card.appendChild(row);
     }
 
-    listEl.className = isGrid ? 'modules-grid' : 'modules-list';
-
-    reconcileKeyedList(
-      listEl,
-      modules,
-      (mod) => `${mod.id}:${isGrid ? 'grid' : 'list'}`,
-      (mod) => createModuleCardNode(mod),
-      (node, mod) => patchModuleCardNode(node, mod, isGrid)
-    );
+    listEl.appendChild(card);
   }
 
   return { render };

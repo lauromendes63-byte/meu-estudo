@@ -2,6 +2,7 @@ import { normalizeText } from './notes-parser.js';
 
 export const STORAGE_KEY = 'meu_estudo_data_v1';
 export const VIEW_MODE_KEY = 'meu_estudo_view_mode_v2';
+export const THEME_KEY = 'meu_estudo_theme_v4';
 
 export function canonicalizeIconKey(iconKey, moduleName = '') {
   let key = String(iconKey || 'heart');
@@ -148,6 +149,21 @@ export function createLocalStorageAdapter(storage = globalThis.localStorage) {
       } catch {
         // Ignore storage write errors on view preference
       }
+    },
+    loadTheme() {
+      try {
+        const val = storage?.getItem(THEME_KEY);
+        return val === 'oceano-dark' ? 'oceano-dark' : 'oceano-light';
+      } catch {
+        return 'oceano-light';
+      }
+    },
+    saveTheme(theme) {
+      try {
+        storage?.setItem(THEME_KEY, theme === 'oceano-dark' ? 'oceano-dark' : 'oceano-light');
+      } catch {
+        // Ignore storage write errors on theme preference
+      }
     }
   };
 }
@@ -155,6 +171,7 @@ export function createLocalStorageAdapter(storage = globalThis.localStorage) {
 export function createMemoryStorageAdapter(initial = {}) {
   let storedData = normalizeStateSnapshot(initial.data || initial);
   let storedViewMode = initial.viewMode === 'grid' ? 'grid' : 'list';
+  let storedTheme = initial.theme === 'oceano-dark' ? 'oceano-dark' : 'oceano-light';
 
   return {
     loadData() {
@@ -169,6 +186,12 @@ export function createMemoryStorageAdapter(initial = {}) {
     },
     saveViewMode(mode) {
       storedViewMode = mode === 'grid' ? 'grid' : 'list';
+    },
+    loadTheme() {
+      return storedTheme;
+    },
+    saveTheme(theme) {
+      storedTheme = theme === 'oceano-dark' ? 'oceano-dark' : 'oceano-light';
     }
   };
 }

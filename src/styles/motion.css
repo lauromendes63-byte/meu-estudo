@@ -1,193 +1,202 @@
 @layer motion {
-  /* ==================== TOP-LAYER DIALOG ANIMATIONS (@starting-style + [data-closing] fallback) ==================== */
+  /* Native top-layer <dialog> transitions */
   dialog.app-dialog {
     opacity: 0;
-    transition-property: opacity, translate, scale, display, overlay;
-    transition-duration: var(--dur-normal);
-    transition-timing-function: var(--ease-drawer);
-    transition-behavior: allow-discrete;
+    transform: translateY(18px) scale(0.985);
+    transition:
+      opacity var(--dur-med) var(--ease-out-expo),
+      transform var(--dur-slow) var(--ease-out-expo),
+      overlay var(--dur-slow) allow-discrete,
+      display var(--dur-slow) allow-discrete;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    dialog.app-dialog {
-      translate: 0 22px;
-      scale: 0.985;
-    }
+  dialog.app-dialog::backdrop {
+    background-color: var(--bg-backdrop);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    transition:
+      opacity var(--dur-med) var(--ease-standard),
+      overlay var(--dur-med) allow-discrete,
+      display var(--dur-med) allow-discrete;
   }
 
-  dialog.app-dialog[open]:where(:not([data-closing])) {
+  dialog.app-dialog[open] {
     opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 
-    @starting-style {
+  dialog.app-dialog[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.app-dialog[open] {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+    }
+    dialog.app-dialog[open]::backdrop {
       opacity: 0;
     }
-
-    @media (prefers-reduced-motion: no-preference) {
-      translate: 0 0;
-      scale: 1;
-
-      @starting-style {
-        translate: 0 22px;
-        scale: 0.985;
-      }
-    }
   }
 
-  dialog.app-dialog[open]:where(:not([data-closing]))::backdrop {
-    background-color: rgba(20, 20, 19, 0.36);
-
-    @starting-style {
-      background-color: rgba(20, 20, 19, 0);
-    }
+  dialog.app-dialog[data-closing='true'] {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    dialog.app-dialog {
-      transition-duration: 120ms;
-    }
+  dialog.app-dialog[data-closing='true']::backdrop {
+    opacity: 0;
   }
 
-  /* ==================== TAB & MASTER-DETAIL VIEW TRANSITIONS ==================== */
+  /* Smooth tab entrance */
   .tab-pane.is-entering {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: paneFadeUp 170ms var(--ease-out) both;
-    }
+    animation: paneFadeIn 220ms var(--ease-out-expo) both;
   }
 
   .tab-pane.is-entering-next {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: paneSlideInNext 190ms var(--ease-out) both;
-    }
+    animation: paneSlideInNext 250ms var(--ease-out-expo) both;
   }
 
   .tab-pane.is-entering-prev {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: paneSlideInPrev 190ms var(--ease-out) both;
-    }
+    animation: paneSlideInPrev 250ms var(--ease-out-expo) both;
   }
 
-  @keyframes paneFadeUp {
+  @keyframes paneFadeIn {
     from {
       opacity: 0;
-      translate: 0 4px;
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
-      translate: 0 0;
+      transform: translateY(0);
     }
   }
 
   @keyframes paneSlideInNext {
     from {
-      opacity: 0;
-      translate: 24px 0;
+      opacity: 0.35;
+      transform: translate3d(24px, 0, 0);
     }
     to {
       opacity: 1;
-      translate: 0 0;
+      transform: translate3d(0, 0, 0);
     }
   }
 
   @keyframes paneSlideInPrev {
     from {
-      opacity: 0;
-      translate: -24px 0;
+      opacity: 0.35;
+      transform: translate3d(-24px, 0, 0);
     }
     to {
       opacity: 1;
-      translate: 0 0;
-    }
-  }
-
-  /* Directional View Transitions for Module Master -> Detail Navigation */
-  @supports (view-transition-name: main) {
-    #main-content {
-      view-transition-name: main-shell;
-    }
-
-    ::view-transition-group(main-shell) {
-      animation-duration: 240ms;
-      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-    }
-
-    html:active-view-transition-type(forward)::view-transition-old(main-shell) {
-      animation-name: vtSlideOutLeft;
-    }
-
-    html:active-view-transition-type(forward)::view-transition-new(main-shell) {
-      animation-name: vtSlideInRight;
-    }
-
-    html:active-view-transition-type(backward)::view-transition-old(main-shell) {
-      animation-name: vtSlideOutRight;
-    }
-
-    html:active-view-transition-type(backward)::view-transition-new(main-shell) {
-      animation-name: vtSlideInLeft;
-    }
-
-    @keyframes vtSlideOutLeft {
-      to {
-        transform: translate3d(-18%, 0, 0);
-        opacity: 0.55;
-      }
-    }
-
-    @keyframes vtSlideInRight {
-      from {
-        transform: translate3d(100%, 0, 0);
-      }
-    }
-
-    @keyframes vtSlideOutRight {
-      to {
-        transform: translate3d(100%, 0, 0);
-      }
-    }
-
-    @keyframes vtSlideInLeft {
-      from {
-        transform: translate3d(-18%, 0, 0);
-        opacity: 0.55;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      ::view-transition-group(main-shell),
-      ::view-transition-old(main-shell),
-      ::view-transition-new(main-shell) {
-        animation: none !important;
-      }
-    }
-  }
-
-  /* Interactive Fallback Slide Class when StartViewTransition is skipped (e.g. swipe-back release) */
-  .detail-slide-enter {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: detailIn 220ms var(--ease-out) both;
-    }
-  }
-
-  @keyframes detailIn {
-    from {
-      transform: translate3d(100%, 0, 0);
-    }
-    to {
       transform: translate3d(0, 0, 0);
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .SwipeableList-item.is-activating::before,
-    .SwipeableList-item.is-activating::after {
-      scale: 1;
-    }
+  /* Smooth row collapse (zero jump on review completion) */
+  .row-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 320ms var(--ease-out-expo),
+      opacity 200ms ease;
+  }
 
-    .dock-indicator,
-    .segmented-thumb,
-    .module-progress-fill,
-    .sheet-drawer {
-      transition-duration: 120ms;
+  .row-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .row-wrap.leaving {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  @keyframes inputShake {
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
+  }
+
+  .is-shaking {
+    animation: inputShake 220ms 2;
+  }
+
+  /* View Transitions for Master -> Detail */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--ease-out-expo);
+  }
+
+  html:active-view-transition-type(forward)::view-transition-old(root) {
+    animation-name: vt-fade-out-left;
+  }
+  html:active-view-transition-type(forward)::view-transition-new(root) {
+    animation-name: vt-slide-in-right;
+  }
+
+  html:active-view-transition-type(backward)::view-transition-old(root) {
+    animation-name: vt-slide-out-right;
+  }
+  html:active-view-transition-type(backward)::view-transition-new(root) {
+    animation-name: vt-fade-in-left;
+  }
+
+  @keyframes vt-slide-in-right {
+    from {
+      transform: translate3d(24%, 0, 0);
+      opacity: 0.4;
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+  }
+  @keyframes vt-fade-out-left {
+    from {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+    to {
+      transform: translate3d(-10%, 0, 0);
+      opacity: 0.45;
+    }
+  }
+  @keyframes vt-slide-out-right {
+    from {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+    to {
+      transform: translate3d(24%, 0, 0);
+      opacity: 0.25;
+    }
+  }
+  @keyframes vt-fade-in-left {
+    from {
+      transform: translate3d(-10%, 0, 0);
+      opacity: 0.45;
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }

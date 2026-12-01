@@ -1,596 +1,459 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="oceano-light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>Meu Estudo · Caderno Médico</title>
-
-  <meta name="theme-color" content="#F7F6F3">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Meu Estudo">
-  <meta name="application-name" content="Meu Estudo">
-  <meta name="format-detection" content="telephone=no">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta id="meta-theme-color" name="theme-color" content="#EBF1FA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Meu Estudo" />
+  <meta name="description" content="Caderno Pessoal de Estudos Médicos com Agenda de Revisões D+1, D+7 e D+30 e Gestão de Provas." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <title>Meu Estudo</title>
 </head>
 <body>
+  <div id="sr-live-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- ==================== UPDATE BANNER ==================== -->
-  <div id="update-banner" role="status" aria-live="polite" class="update-banner" hidden>
-    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-      <div class="app-crest-squircle" aria-hidden="true">
-        <svg viewBox="0 0 512 512" class="app-crest-svg" fill="none">
-          <g transform="translate(256, 256) scale(1.26) translate(-256, -255)">
-            <path d="M 350 144 C 368 144, 380 155, 380 172 L 380 364 C 380 381, 367 394, 350 394 L 170 394 C 151 394, 139 381, 139 364 L 139 344 L 350 344 Z" fill="#ECEFF6" stroke="#162654" stroke-width="18" stroke-linejoin="round"/>
-            <rect x="132" y="116" width="232" height="260" rx="28" fill="#162654"/>
-            <path d="M 160 116 L 178 116 L 178 376 L 160 376 C 144 376, 132 364, 132 348 L 132 144 C 132 128, 144 116, 160 116 Z" fill="#223A7A"/>
-            <path d="M 292 114 L 292 184 L 311 168 L 330 184 L 330 114 Z" fill="#FFFFFF"/>
-            <path d="M 186 258 L 212 258 L 226 230 L 245 294 L 268 190 L 290 300 L 306 244 L 320 258 L 344 258" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-          </g>
-        </svg>
-      </div>
-      <div style="min-width: 0;">
-        <div style="font-size: 0.78rem; font-weight: 700; line-height: 1.2;">Nova versão disponível</div>
-        <div id="update-banner-label" style="font-size: 0.6875rem; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Toque para atualizar</div>
-      </div>
-    </div>
-    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-      <button type="button" id="btn-apply-update" style="padding: 6px 12px; border-radius: 9px; background: #ffffff; color: #162654; font-size: 0.75rem; font-weight: 700;">
-        Atualizar
-      </button>
-      <button type="button" id="btn-dismiss-update" aria-label="Dispensar atualização" style="width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: #ffffff; opacity: 0.8;">
-        <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
+  <div id="update-banner" class="update-banner" hidden role="status" aria-live="polite">
+    <span id="update-banner-text">Nova versão disponível</span>
+    <button type="button" id="btn-apply-update">Atualizar</button>
+    <button type="button" id="btn-dismiss-update" aria-label="Fechar aviso">✕</button>
   </div>
 
-  <!-- ==================== EDITORIAL HEADER ==================== -->
-  <header class="app-header">
-    <button type="button" id="btn-open-search" class="header-icon-btn touch-target" aria-label="Busca rápida de módulos, aulas e notas" title="Buscar">
-      <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    </button>
-
-    <button type="button" id="btn-header-center-status" class="header-center-btn">
-      <div class="header-brand-row">
-        <div class="app-crest-squircle" aria-hidden="true">
-          <svg viewBox="0 0 512 512" class="app-crest-svg" fill="none">
-            <g transform="translate(256, 256) scale(1.26) translate(-256, -255)">
-              <path d="M 350 144 C 368 144, 380 155, 380 172 L 380 364 C 380 381, 367 394, 350 394 L 170 394 C 151 394, 139 381, 139 364 L 139 344 L 350 344 Z" fill="#ECEFF6" stroke="#162654" stroke-width="18" stroke-linejoin="round"/>
-              <rect x="132" y="116" width="232" height="260" rx="28" fill="#162654"/>
-              <path d="M 160 116 L 178 116 L 178 376 L 160 376 C 144 376, 132 364, 132 348 L 132 144 C 132 128, 144 116, 160 116 Z" fill="#223A7A"/>
-              <path d="M 292 114 L 292 184 L 311 168 L 330 184 L 330 114 Z" fill="#FFFFFF"/>
-              <path d="M 186 258 L 212 258 L 226 230 L 245 294 L 268 190 L 290 300 L 306 244 L 320 258 L 344 258" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-            </g>
-          </svg>
-        </div>
-        <h1 class="header-title">Meu Estudo</h1>
-        <span class="header-tag">Med</span>
+  <div class="app-shell">
+    <header id="app-header" class="app-header">
+      <div class="header-title-block">
+        <div id="header-kicker" class="header-kicker">Especialidades</div>
+        <h1 id="header-title" class="header-title">Módulos</h1>
       </div>
-      <p id="header-date" class="header-status-line tabular-nums">Carregando…</p>
-    </button>
+      <div class="header-actions">
+        <button type="button" id="btn-toggle-theme" class="icon-btn" aria-label="Alternar tema claro e escuro" title="Alternar Oceano Claro / Escuro"></button>
+        <button type="button" id="btn-open-search" class="icon-btn" aria-label="Buscar aulas e módulos" title="Buscar"></button>
+        <button type="button" id="btn-open-settings" class="icon-btn" aria-label="Configurações e backup" title="Configurações"></button>
+      </div>
+    </header>
 
-    <button type="button" id="btn-open-settings" class="header-icon-btn touch-target" aria-label="Configurações e Backup" title="Configurações">
-      <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
-    </button>
-  </header>
-
-  <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main id="main-content" class="app-main">
-    <div class="app-container">
-
-      <!-- ABA 1: MÓDULOS -->
-      <section id="tab-modulos" class="tab-pane">
-        <div class="section-bar">
-          <div class="section-title-wrap">
-            <span class="section-kicker">Eixos clínicos</span>
-            <div class="section-heading-row">
-              <h2 class="section-title">Módulos</h2>
-              <span id="modules-count-badge" class="count-pill tabular-nums">0</span>
-            </div>
-          </div>
-
-          <div class="section-actions">
-            <button type="button" id="btn-open-create-module" class="btn-primary">
-              <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              <span>Módulo</span>
-            </button>
-
-            <div class="view-switcher" role="group" aria-label="Modo de exibição dos módulos">
-              <button type="button" id="btn-view-list" class="view-switch-btn touch-target is-active" aria-label="Lista" title="Lista">
-                <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-              </button>
-              <button type="button" id="btn-view-grid" class="view-switch-btn touch-target" aria-label="Grade em 2 colunas" title="Grade">
-                <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
-              </button>
-            </div>
-          </div>
+    <main id="main-content" class="app-main no-scrollbar">
+      <!-- TAB 1: MÓDULOS (Aba inicial) -->
+      <section id="tab-modulos" class="tab-pane" aria-label="Módulos">
+        <div id="modules-stats" class="stat-grid"></div>
+        <div class="section-label-row">
+          <span>Especialidades <span id="modules-count-badge" class="tabular-nums">0</span></span>
+          <button type="button" id="btn-open-create-module" class="section-action-link">+ Novo módulo</button>
         </div>
-
-        <div id="modulos-list" class="modules-list"></div>
+        <div id="modulos-list"></div>
       </section>
 
-      <!-- ABA 1.1: DETALHE DO MÓDULO -->
-      <section id="tab-modulo-detail" class="tab-pane" hidden>
+      <!-- DETALHE DO MÓDULO -->
+      <section id="tab-modulo-detail" class="tab-pane" hidden aria-label="Detalhe do Módulo">
         <div class="detail-topbar">
-          <button type="button" id="btn-back-to-modules" class="back-link-btn touch-target">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          <button type="button" id="btn-back-modulos" class="back-link">
+            <span id="detail-back-icon" aria-hidden="true"></span>
             <span>Módulos</span>
           </button>
-
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <button type="button" id="btn-edit-current-module" class="icon-btn-sm touch-target" aria-label="Editar módulo" title="Editar módulo">
-              <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+          <div class="detail-topbar-actions">
+            <button type="button" id="btn-toggle-reorder" class="btn-ghost-pill" aria-pressed="false" title="Reordenar aulas">
+              <span id="detail-reorder-icon" aria-hidden="true"></span>
+              <span id="detail-reorder-label">Ordem</span>
             </button>
-            <button type="button" id="btn-delete-current-module" class="icon-btn-sm is-danger touch-target" aria-label="Excluir módulo" title="Excluir módulo">
-              <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            </button>
+            <button type="button" id="btn-edit-current-module" class="icon-btn-xs" aria-label="Editar módulo" title="Editar módulo"></button>
+            <button type="button" id="btn-delete-current-module" class="icon-btn-xs is-danger" aria-label="Excluir módulo" title="Excluir módulo"></button>
           </div>
         </div>
 
-        <div id="module-summary-card" class="summary-card"></div>
-
-        <div class="section-bar" style="margin-bottom: 10px;">
-          <span class="field-label" style="margin-bottom: 0;">Aulas do Módulo</span>
-          <button type="button" id="btn-add-lesson-in-module" class="btn-primary">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Adicionar Aula</span>
-          </button>
+        <div id="detail-hero-card" class="surf detail-hero">
+          <div id="detail-progress-ring"></div>
+          <div class="detail-hero-text">
+            <h2 id="detail-module-name" class="detail-hero-title">Módulo</h2>
+            <p id="detail-module-summary" class="detail-hero-sub">0 de 0 aulas estudadas</p>
+          </div>
+          <button type="button" id="btn-add-lesson-in-module" class="btn-ghost-pill is-active">+ Aula</button>
         </div>
 
-        <div id="module-detail-filters" class="filter-strip scrollbar-none"></div>
-        <div id="module-lessons-list" class="lessons-stack"></div>
+        <div class="detail-controls-row">
+          <div class="filter-pills" role="tablist" aria-label="Filtrar aulas">
+            <button type="button" class="filter-chip is-active" data-lesson-filter="all">Todas <span id="filter-count-all" class="tabular-nums">0</span></button>
+            <button type="button" class="filter-chip" data-lesson-filter="pending">A estudar <span id="filter-count-pending" class="tabular-nums">0</span></button>
+            <button type="button" class="filter-chip" data-lesson-filter="studied">Estudadas <span id="filter-count-studied" class="tabular-nums">0</span></button>
+          </div>
+        </div>
+
+        <div id="detail-reorder-banner" class="reorder-banner" hidden>
+          <span>Arraste a aula para mudar a posição ou use as setas ↑↓</span>
+          <button type="button" id="btn-done-reorder" class="section-action-link">Pronto</button>
+        </div>
+
+        <div id="detail-lessons-list"></div>
       </section>
 
-      <!-- ABA 2: ESTUDO & REVISÕES -->
-      <section id="tab-estudo" class="tab-pane" hidden>
-        <div class="section-bar">
-          <div class="section-title-wrap">
-            <span class="section-kicker">Repetição espaçada · D+1 / D+7 / D+30</span>
-            <h2 class="section-title">Estudo &amp; Revisões</h2>
-          </div>
-
-          <button type="button" id="btn-quick-add-lesson-estudo" class="btn-primary">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Aula</span>
-          </button>
-        </div>
-
-        <div id="study-segmented-control" class="segmented-control" data-active="revisar">
-          <div class="segmented-thumb" aria-hidden="true"></div>
-          <button type="button" id="btn-subtab-revisar" class="segmented-btn is-active">
-            <span>Para Revisar</span>
-            <span id="subtab-count-revisar" class="badge-pill badge-pill--danger tabular-nums">0</span>
-          </button>
-          <button type="button" id="btn-subtab-estudar" class="segmented-btn">
-            <span>Para Estudar</span>
-            <span id="subtab-count-estudar" class="badge-pill badge-pill--warning tabular-nums">0</span>
-          </button>
-        </div>
-
-        <p id="study-swipe-status" role="status" class="visually-hidden"></p>
-
-        <div id="subpane-revisar">
-          <div id="estudo-revisoes-list"></div>
-        </div>
-
-        <div id="subpane-estudar" hidden>
-          <div id="estudo-module-filters" class="filter-strip scrollbar-none"></div>
-          <div id="estudo-pendentes-list"></div>
-        </div>
+      <!-- TAB 2: AGENDA (Revisões) -->
+      <section id="tab-estudo" class="tab-pane" hidden aria-label="Agenda de Revisões">
+        <div id="agenda-week-strip" class="week-strip" role="group" aria-label="Dias da semana"></div>
+        <div id="agenda-week-summary"></div>
+        <div id="agenda-timeline-list"></div>
+        <div id="agenda-unstudied-wrap"></div>
       </section>
 
-      <!-- ABA 3: PROVAS -->
-      <section id="tab-provas" class="tab-pane" hidden>
-        <div class="section-bar">
-          <div class="section-title-wrap">
-            <span class="section-kicker">Cronograma e cobertura</span>
-            <h2 class="section-title">Provas</h2>
-          </div>
-
-          <button type="button" id="btn-open-create-exam" class="btn-primary">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Nova Prova</span>
-          </button>
-        </div>
-
-        <div id="provas-list" class="exams-stack"></div>
+      <!-- TAB 3: PROVAS -->
+      <section id="tab-provas" class="tab-pane" hidden aria-label="Provas">
+        <div id="exams-list"></div>
+        <button type="button" id="btn-open-create-exam" class="dashed-add-btn">
+          <span id="btn-exam-plus-icon" aria-hidden="true"></span>
+          <span>Nova prova</span>
+        </button>
       </section>
+    </main>
 
-    </div>
-  </main>
+    <!-- BOTÃO FLUTUANTE + (Mobile) -->
+    <button type="button" id="fab-quick-add" class="fab-add" aria-label="Nova aula rápida" title="Nova aula"></button>
 
-  <!-- ==================== FLOATING MINIMAL DOCK ==================== -->
-  <nav class="app-dock-wrap" aria-label="Navegação principal">
-    <div id="app-dock" class="app-dock" data-active-index="0">
-      <div class="dock-indicator" aria-hidden="true"></div>
-
-      <button type="button" data-tab="tab-modulos" class="nav-tab-btn dock-btn is-active" aria-current="page">
-        <span class="dock-icon-box">
-          <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/><path d="M4 16a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2z"/></svg>
-        </span>
-        <span class="dock-label">Módulos</span>
-      </button>
-
-      <button type="button" data-tab="tab-estudo" class="nav-tab-btn dock-btn">
-        <span class="dock-icon-box">
-          <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
-          <span id="nav-rev-dot" class="dock-dot" hidden></span>
-        </span>
-        <span class="dock-label">Estudo</span>
-      </button>
-
-      <button type="button" data-tab="tab-provas" class="nav-tab-btn dock-btn">
-        <span class="dock-icon-box">
-          <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span id="nav-provas-badge" class="dock-badge" hidden>0</span>
-        </span>
-        <span class="dock-label">Provas</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- ==================== BOTTOM SHEET: CADASTRO DE AULA ==================== -->
-  <div id="sheet-lesson" class="sheet-backdrop-root">
-    <div id="sheet-lesson-overlay" class="sheet-overlay"></div>
-
-    <div id="sheet-lesson-drawer" class="sheet-drawer">
-      <div id="sheet-lesson-drag-header" class="drag-header">
-        <div class="drag-pill" aria-hidden="true"></div>
-        <div class="sheet-head">
-          <div class="sheet-title-wrap">
-            <span class="sheet-accent-bar" aria-hidden="true"></span>
-            <h3 id="lesson-modal-title" class="modal-heading">Nova Aula</h3>
-          </div>
-          <button type="button" id="btn-close-sheet-lesson" class="close-circle-btn touch-target" aria-label="Fechar gaveta de aula">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
+    <!-- NAVEGAÇÃO INFERIOR SIMÉTRICA (Mobile) / RAIL LATERAL (Desktop) -->
+    <nav id="app-dock" class="app-nav" aria-label="Navegação principal">
+      <div class="nav-desk-brand">
+        <span id="nav-brand-crest" class="nav-brand-crest" aria-hidden="true"></span>
+        <div>
+          <strong>Meu Estudo</strong>
+          <span id="nav-desk-status">Caderno médico</span>
         </div>
       </div>
 
-      <form id="form-lesson" class="sheet-form-body">
-        <input type="hidden" id="lesson-id-input">
+      <button type="button" id="btn-desk-quick-add" class="nav-desk-add">
+        <span id="desk-add-icon" aria-hidden="true"></span>
+        <span>Nova aula</span>
+      </button>
 
-        <div>
-          <span class="field-label" style="margin-bottom: 6px;">Módulo da Aula</span>
-          <div id="lesson-modules-selector" class="module-chip-scroller scrollbar-none"></div>
+      <button type="button" class="nav-btn is-active" data-tab="tab-modulos" aria-current="page">
+        <span class="nav-icon-wrap" id="nav-icon-modulos"></span>
+        <span>Módulos</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="tab-estudo">
+        <span class="nav-icon-wrap">
+          <span id="nav-icon-estudo"></span>
+          <span id="nav-rev-dot" class="nav-badge-dot" hidden aria-hidden="true"></span>
+        </span>
+        <span>Agenda</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="tab-provas">
+        <span class="nav-icon-wrap" id="nav-icon-provas"></span>
+        <span>Provas</span>
+        <span id="nav-provas-badge" class="nav-badge-count tabular-nums" hidden>0</span>
+      </button>
+
+      <div class="nav-desk-footer">
+        <span style="font-size: 0.76rem; color: var(--ink-muted); padding: 0 4px;">Aparência</span>
+        <div class="theme-seg-inline">
+          <button type="button" class="theme-seg-btn" data-set-theme="oceano-light">Oceano Claro</button>
+          <button type="button" class="theme-seg-btn" data-set-theme="oceano-dark">Oceano Escuro</button>
         </div>
-
-        <div>
-          <div class="field-label-row">
-            <label for="lesson-title-input" class="field-label">Tema e Numeração</label>
-            <div class="stepper-box">
-              <span id="lesson-number-preview" class="tabular-nums" style="font-size: 0.72rem; font-weight: 600; color: var(--accent-navy); padding-inline: 4px;">Aula 01</span>
-              <button type="button" id="btn-lesson-num-minus" class="stepper-btn touch-target" aria-label="Diminuir número da aula">−</button>
-              <input type="text" id="lesson-number-input" inputmode="numeric" pattern="[0-9]*" value="1" aria-label="Número da aula" class="stepper-input">
-              <button type="button" id="btn-lesson-num-plus" class="stepper-btn touch-target" aria-label="Aumentar número da aula">+</button>
-            </div>
-          </div>
-          <input type="text" id="lesson-title-input" name="lessonTitle" autocomplete="off" enterkeyhint="done" required placeholder="Ex: Insuficiência Cardíaca, Síndrome Nefrótica…" class="field-input">
-        </div>
-
-        <div>
-          <div class="field-label-row">
-            <label for="lesson-notes-input" class="field-label">Palavras-Chave &amp; Anotações</label>
-            <span style="font-size: 0.7rem; color: var(--ink-muted);">Marcadores clínicos rápidos</span>
-          </div>
-          <div class="notes-composer">
-            <textarea id="lesson-notes-input" rows="3" placeholder="Critérios diagnósticos, fisiopatologia, conduta…" class="notes-textarea"></textarea>
-            <div class="notes-toolbar scrollbar-none">
-              <button type="button" id="btn-format-bold" class="toolbar-pill" title="Negrito"><strong>B</strong></button>
-              <button type="button" id="btn-format-bullet" class="toolbar-pill" title="Inserir tópico">• Lista</button>
-              <button type="button" data-tag="red" class="btn-insert-tag toolbar-pill toolbar-pill--red"><span class="badge-dot" aria-hidden="true"></span>Alerta</button>
-              <button type="button" data-tag="gold" class="btn-insert-tag toolbar-pill toolbar-pill--gold"><span class="badge-dot" aria-hidden="true"></span>Padrão-Ouro</button>
-              <button type="button" data-tag="yellow" class="btn-insert-tag toolbar-pill toolbar-pill--yellow"><span class="badge-dot" aria-hidden="true"></span>Fisiopato</button>
-              <button type="button" data-tag="green" class="btn-insert-tag toolbar-pill toolbar-pill--green"><span class="badge-dot" aria-hidden="true"></span>Diagnóstico</button>
-              <button type="button" data-tag="purple" class="btn-insert-tag toolbar-pill toolbar-pill--purple"><span class="badge-dot" aria-hidden="true"></span>Conduta</button>
-              <button type="button" data-tag="blue" class="btn-insert-tag toolbar-pill toolbar-pill--blue"><span class="badge-dot" aria-hidden="true"></span>Conceito</button>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label for="lesson-exam-select" class="field-label" style="margin-bottom: 6px;">Vincular a uma Prova (opcional)</label>
-          <div class="select-wrap">
-            <select id="lesson-exam-select" name="examId" class="field-select">
-              <option value="">Nenhuma prova vinculada</option>
-            </select>
-            <svg viewBox="0 0 24 24" class="ui-icon select-chevron" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          </div>
-        </div>
-
-        <label for="lesson-studied-toggle" class="study-switch-row">
-          <div>
-            <div style="font-size: 0.85rem; font-weight: 600; color: var(--ink-primary);">Já estudei esta aula hoje</div>
-            <div style="font-size: 0.72rem; color: var(--ink-muted);">Agenda revisões D+1, D+7 e D+30</div>
-          </div>
-          <span style="position: relative; display: inline-flex; align-items: center;">
-            <input type="checkbox" id="lesson-studied-toggle" class="visually-hidden">
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </span>
-        </label>
-
-        <div style="display: flex; align-items: center; gap: 10px; padding-top: 4px;">
-          <button type="button" id="btn-save-and-next-lesson" class="btn-secondary" style="min-height: 46px;">Salvar e +1</button>
-          <button type="submit" id="btn-save-lesson" class="btn-primary" style="flex: 1; min-height: 46px;">Salvar Aula</button>
-        </div>
-      </form>
-    </div>
+      </div>
+    </nav>
   </div>
 
-  <!-- ==================== MODAL: CRIAR / EDITAR MÓDULO ==================== -->
+  <!-- =======================================================================
+       DIALOG: CADASTRO RÁPIDO EM 1 LINHA + EDIÇÃO DE AULA (#sheet-lesson)
+       ======================================================================= -->
+  <dialog id="sheet-lesson" class="app-dialog" closedby="any" aria-labelledby="sheet-lesson-title">
+    <div class="dialog-card">
+      <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
+      <div class="dialog-header">
+        <h2 id="sheet-lesson-title" class="dialog-title">Nova aula</h2>
+        <button type="button" id="btn-close-sheet-lesson" class="dialog-close-txt">Pronto</button>
+      </div>
+      <form id="form-lesson" class="dialog-body" novalidate>
+        <input type="hidden" id="lesson-id-input" />
+        <input type="hidden" id="lesson-module-input" />
+
+        <div class="qa-box" id="lesson-qa-box">
+          <input
+            type="text"
+            id="lesson-title-input"
+            autocomplete="off"
+            enterkeyhint="done"
+            placeholder="Ex.: neuro AVC hemorrágico"
+            aria-label="Nome da aula ou módulo seguido da aula"
+          />
+          <button type="submit" id="btn-save-lesson" class="qa-submit-btn">Salvar</button>
+        </div>
+        <div id="lesson-qa-hint" class="qa-hint">Comece pelo módulo (neuro, orto, endo…) e aperte Enter</div>
+
+        <div id="lesson-module-chips" class="chips-wrap" role="group" aria-label="Selecionar módulo"></div>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-row-title">Já estudei hoje</div>
+            <div class="toggle-row-sub">Agenda revisões D+1, D+7 e D+30 automaticamente</div>
+          </div>
+          <input type="checkbox" id="lesson-studied-toggle" class="switch-input" />
+        </label>
+
+        <div class="details-disclosure">
+          <button type="button" id="btn-toggle-lesson-details" class="details-toggle-btn" aria-expanded="false">
+            <span id="lesson-details-label">Mais opções (anotações, prova, número)</span>
+          </button>
+
+          <div id="lesson-details-panel" class="details-body" hidden>
+            <div class="field-group">
+              <label class="field-label" for="lesson-number-input">Número da aula na sequência</label>
+              <input type="number" id="lesson-number-input" class="field-input tabular-nums" min="1" max="999" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="lesson-exam-select">Vincular a uma prova (opcional)</label>
+              <select id="lesson-exam-select" class="field-select">
+                <option value="">Sem vínculo com prova</option>
+              </select>
+            </div>
+
+            <div class="field-group" style="margin-bottom: 0;">
+              <label class="field-label" for="lesson-notes-input">Anotações clínicas</label>
+              <div class="tag-pills-row">
+                <button type="button" class="note-tag-btn" data-note-tag="[Alerta:] ">Alerta</button>
+                <button type="button" class="note-tag-btn" data-note-tag="[Padrão-Ouro:] ">Padrão-Ouro</button>
+                <button type="button" class="note-tag-btn" data-note-tag="[Diagnóstico:] ">Diagnóstico</button>
+                <button type="button" class="note-tag-btn" data-note-tag="[Conduta:] ">Conduta</button>
+                <button type="button" class="note-tag-btn" data-note-tag="[Fisiopato:] ">Fisiopato</button>
+                <button type="button" class="note-tag-btn" data-note-tag="[Conceito:] ">Conceito</button>
+              </div>
+              <textarea id="lesson-notes-input" class="field-textarea" placeholder="Pontos-chave, condutas, critérios diagnósticos…"></textarea>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- =======================================================================
+       DIALOG: LEITOR DE AULA (#modal-lesson-view)
+       ======================================================================= -->
+  <dialog id="modal-lesson-view" class="app-dialog" closedby="any" aria-labelledby="view-lesson-title">
+    <div class="dialog-card">
+      <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
+      <div class="dialog-header">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <div id="view-lesson-squircle"></div>
+          <div style="min-width: 0;">
+            <div id="view-lesson-kicker" style="font-size: 0.78rem; color: var(--ink-muted);"></div>
+            <h2 id="view-lesson-title" class="dialog-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Aula</h2>
+          </div>
+        </div>
+        <button type="button" id="btn-close-lesson-view" class="dialog-close-txt">Fechar</button>
+      </div>
+      <div class="dialog-body">
+        <div id="view-lesson-badges" class="chips-wrap" style="margin-top: 0; margin-bottom: 12px;"></div>
+        <div id="view-lesson-reviews"></div>
+        <div id="view-lesson-notes" class="notes-render"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" id="btn-view-toggle-studied" class="btn-primary" style="flex: 1;">Marcar estudada</button>
+        <button type="button" id="btn-view-edit-lesson" class="btn-secondary">Editar</button>
+        <button type="button" id="btn-view-delete-lesson" class="btn-danger" aria-label="Excluir aula">Excluir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =======================================================================
+       DIALOG: CRIAR / EDITAR MÓDULO (#modal-module)
+       ======================================================================= -->
   <dialog id="modal-module" class="app-dialog" closedby="any" aria-labelledby="modal-module-title">
     <div class="dialog-card">
-      <div data-dialog-drag class="drag-header">
-        <div class="drag-pill" aria-hidden="true"></div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
-          <h3 id="modal-module-title" class="modal-heading">Novo Módulo</h3>
-          <button type="button" id="btn-close-modal-module" class="close-circle-btn touch-target" aria-label="Fechar modal de módulo">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
+      <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
+      <div class="dialog-header">
+        <h2 id="modal-module-title" class="dialog-title">Novo módulo</h2>
+        <button type="button" id="btn-close-modal-module" class="dialog-close-txt">Fechar</button>
       </div>
-
-      <form id="form-module" class="dialog-scroll">
-        <input type="hidden" id="module-id-input">
-
-        <div>
-          <label for="module-name-input" class="field-label" style="margin-bottom: 6px;">Nome do Módulo</label>
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div id="module-live-preview-icon" class="module-squircle"></div>
-            <input type="text" id="module-name-input" name="moduleName" autocomplete="off" enterkeyhint="done" required placeholder="Ex: Cardiologia, Gastro, Pediatria…" class="field-input" style="flex: 1;">
+      <form id="form-module" class="dialog-body" novalidate>
+        <input type="hidden" id="module-id-input" />
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+          <div id="module-live-preview-icon" class="module-squircle"></div>
+          <div style="flex: 1;">
+            <input type="text" id="module-name-input" class="field-input" placeholder="Ex.: Cardiologia, Ortopedia…" autocomplete="off" />
+            <div id="module-automatch-hint" style="font-size: 0.76rem; color: var(--ink-muted); margin-top: 4px;">Auto-seleção ativa</div>
           </div>
         </div>
 
-        <div>
-          <div class="field-label-row">
-            <span class="field-label">Ícone Médico</span>
-            <span id="module-automatch-hint" class="badge-pill badge-pill--navy">Auto-seleção ativa</span>
-          </div>
-          <div id="module-icon-grid" class="icon-picker-grid scrollbar-none"></div>
+        <div class="field-group">
+          <span class="field-label">Cor do eixo</span>
+          <div id="module-color-row" class="picker-colors"></div>
         </div>
 
-        <div>
-          <span class="field-label" style="margin-bottom: 6px;">Cor Editorial</span>
-          <div id="module-color-row" class="color-picker-row scrollbar-none"></div>
+        <div class="field-group">
+          <span class="field-label">Ícone anatômico</span>
+          <div id="module-icon-grid" class="picker-icons"></div>
         </div>
 
-        <button type="submit" class="btn-primary" style="width: 100%; min-height: 46px;">Salvar Módulo</button>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 6px;">Salvar módulo</button>
       </form>
     </div>
   </dialog>
 
-  <!-- ==================== MODAL: CRIAR / EDITAR PROVA ==================== -->
+  <!-- =======================================================================
+       DIALOG: CRIAR / EDITAR PROVA MULTI-MÓDULO (#modal-exam)
+       ======================================================================= -->
   <dialog id="modal-exam" class="app-dialog" closedby="any" aria-labelledby="modal-exam-title">
     <div class="dialog-card">
-      <div data-dialog-drag class="drag-header">
-        <div class="drag-pill" aria-hidden="true"></div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
-          <h3 id="modal-exam-title" class="modal-heading">Cadastrar Prova</h3>
-          <button type="button" id="btn-close-modal-exam" class="close-circle-btn touch-target" aria-label="Fechar modal de prova">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
+      <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
+      <div class="dialog-header">
+        <h2 id="modal-exam-title" class="dialog-title">Nova prova</h2>
+        <button type="button" id="btn-close-modal-exam" class="dialog-close-txt">Fechar</button>
       </div>
+      <form id="form-exam" class="dialog-body" novalidate>
+        <input type="hidden" id="exam-id-input" />
 
-      <form id="form-exam" class="dialog-scroll">
-        <input type="hidden" id="exam-id-input">
-
-        <div>
-          <label for="exam-name-input" class="field-label" style="margin-bottom: 6px;">Nome da Prova</label>
-          <input type="text" id="exam-name-input" name="examName" autocomplete="off" enterkeyhint="done" required placeholder="Ex: P1 Clínica Médica, Simulado R1…" class="field-input">
+        <div class="field-group">
+          <label class="field-label" for="exam-name-input">Nome da prova</label>
+          <input type="text" id="exam-name-input" class="field-input" placeholder="Ex.: N2 · Clínica Médica" autocomplete="off" />
         </div>
 
-        <div>
-          <div class="field-label-row">
-            <label for="exam-date-input" class="field-label">Data do Exame</label>
-            <span id="exam-date-friendly" class="tabular-nums" style="font-size: 0.72rem; font-weight: 600; color: var(--accent-navy);"></span>
+        <div class="field-group">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <label class="field-label" for="exam-date-input">Data da avaliação</label>
+            <span id="exam-date-friendly" style="font-size: 0.78rem; color: var(--acc); font-weight: 500;"></span>
           </div>
-          <div id="exam-date-presets" class="exam-date-presets scrollbar-none">
-            <button type="button" data-offset="1" class="exam-date-preset-btn">Amanhã</button>
-            <button type="button" data-offset="7" class="exam-date-preset-btn">+7 dias</button>
-            <button type="button" data-offset="14" class="exam-date-preset-btn">+14 dias</button>
-            <button type="button" data-offset="30" class="exam-date-preset-btn">+30 dias</button>
+          <div id="exam-date-presets" class="chips-wrap" style="margin-top: 0; margin-bottom: 8px;">
+            <button type="button" class="chip-btn" data-exam-days="1">Amanhã</button>
+            <button type="button" class="chip-btn" data-exam-days="7">+7 dias</button>
+            <button type="button" class="chip-btn" data-exam-days="14">+14 dias</button>
+            <button type="button" class="chip-btn" data-exam-days="30">+30 dias</button>
           </div>
-          <input type="date" id="exam-date-input" name="examDate" required class="field-input">
+          <input type="date" id="exam-date-input" class="field-input" />
         </div>
 
-        <div>
-          <div class="field-label-row">
-            <span class="field-label">Módulos Cobrados</span>
-            <button type="button" id="btn-exam-toggle-all-modules" style="font-size: 0.72rem; font-weight: 600; color: var(--accent-navy);">Selecionar Todos</button>
+        <div class="field-group">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="field-label" style="margin: 0;">Módulos da prova (multi-seleção)</span>
+            <button type="button" id="btn-exam-toggle-all-modules" class="exam-mod-toggle-btn">Todos</button>
           </div>
-          <div id="exam-modules-selector" class="exam-modules-grid"></div>
+          <div id="exam-modules-selector" class="chips-wrap"></div>
         </div>
 
-        <div>
-          <div class="field-label-row">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span class="field-label">Conteúdo Cobrado</span>
-              <span id="exam-selected-count" class="badge-pill badge-pill--navy tabular-nums">0 aulas</span>
-            </div>
-            <button type="button" id="btn-exam-select-all" style="font-size: 0.72rem; font-weight: 600; color: var(--accent-navy);">Selecionar Todas</button>
+        <div class="field-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span class="field-label" style="margin: 0;">Aulas do edital</span>
+            <span id="exam-selected-count" style="font-size: 0.78rem; color: var(--ink-muted);" class="tabular-nums">0 selecionadas</span>
           </div>
-          <div id="exam-lessons-checklist" class="exam-checklist-scroll"></div>
+          <div id="exam-lessons-container" class="exam-checklist-scroll"></div>
         </div>
 
-        <button type="submit" class="btn-primary" style="width: 100%; min-height: 46px;">Salvar Prova</button>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 6px;">Salvar prova</button>
       </form>
     </div>
   </dialog>
 
-  <!-- ==================== MODAL: LEITOR DE AULA ==================== -->
-  <dialog id="modal-view-lesson" class="app-dialog" closedby="any" aria-labelledby="view-lesson-title">
+  <!-- =======================================================================
+       DIALOG: BUSCA GLOBAL (#modal-search)
+       ======================================================================= -->
+  <dialog id="modal-search" class="app-dialog" closedby="any" aria-labelledby="modal-search-title">
     <div class="dialog-card">
-      <div data-dialog-drag class="drag-header">
-        <div class="drag-pill" aria-hidden="true"></div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
-          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-            <span id="view-lesson-badge" class="badge-pill badge-pill--navy tabular-nums">Aula 01</span>
-            <button type="button" id="view-lesson-module-tag" style="font-size: 0.78rem; font-weight: 600; color: var(--ink-secondary); text-decoration: underline; text-underline-offset: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></button>
-          </div>
-          <button type="button" id="btn-close-view-lesson" class="close-circle-btn touch-target" aria-label="Fechar leitor da aula">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
+      <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
+      <div class="dialog-header">
+        <h2 id="modal-search-title" class="dialog-title">Busca rápida</h2>
+        <button type="button" id="btn-close-modal-search" class="dialog-close-txt">Fechar</button>
       </div>
-
-      <div class="dialog-scroll">
-        <h3 id="view-lesson-title" class="modal-heading" style="font-size: 1.28rem; line-height: 1.25;"></h3>
-
-        <div style="padding: 12px; border-radius: 14px; background: var(--bg-canvas); border: 1px solid var(--border-subtle);">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <span style="font-size: 0.78rem; font-weight: 600; color: var(--ink-secondary);">Estado de Estudo</span>
-            <button type="button" id="view-lesson-toggle-status" class="status-toggle-btn">Carregando…</button>
-          </div>
-          <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span class="field-label">Ciclos de Revisão</span>
-              <span style="font-size: 0.6875rem; color: var(--ink-muted);">Toque para alternar</span>
-            </div>
-            <div id="view-lesson-schedule-grid" class="review-stage-grid"></div>
-          </div>
+      <div class="dialog-body">
+        <form id="form-global-search" class="field-group">
+          <input type="search" id="global-search-input" class="field-input" placeholder="Buscar aulas, módulos ou anotações…" autocomplete="off" />
+        </form>
+        <div class="chips-wrap" style="margin-top: 0; margin-bottom: 14px;">
+          <button type="button" class="chip-btn search-chip-btn" data-search-chip="revisar">Para revisar</button>
+          <button type="button" class="chip-btn search-chip-btn" data-search-chip="pendentes">A estudar</button>
+          <button type="button" class="chip-btn search-chip-btn" data-search-chip="alerta">Alertas</button>
         </div>
-
-        <div>
-          <span class="field-label" style="margin-bottom: 6px;">Palavras-Chave e Anotações</span>
-          <div id="view-lesson-notes-content" class="notes-view-box"></div>
-        </div>
-      </div>
-
-      <div style="display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
-        <button type="button" id="btn-edit-lesson-trigger" class="btn-secondary" style="flex: 1; min-height: 44px;">
-          <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-          <span>Editar Aula</span>
-        </button>
-        <button type="button" id="btn-delete-lesson-trigger" class="btn-danger-soft" style="min-height: 44px;">Excluir</button>
+        <div id="global-search-results"></div>
       </div>
     </div>
   </dialog>
 
-  <!-- ==================== MODAL: CONFIGURAÇÕES & BACKUP ==================== -->
+  <!-- =======================================================================
+       DIALOG: CONFIGURAÇÕES, TEMAS & BACKUP (#modal-settings)
+       ======================================================================= -->
   <dialog id="modal-settings" class="app-dialog" closedby="any" aria-labelledby="modal-settings-title">
     <div class="dialog-card">
-      <div data-dialog-drag class="drag-header">
-        <div class="drag-pill" aria-hidden="true"></div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);">
-          <h3 id="modal-settings-title" class="modal-heading">Configurações &amp; Backup</h3>
-          <button type="button" id="btn-close-modal-settings" class="close-circle-btn touch-target" aria-label="Fechar configurações">
-            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
+      <div class="dialog-header">
+        <h2 id="modal-settings-title" class="dialog-title">Configurações</h2>
+        <button type="button" id="btn-close-modal-settings" class="dialog-close-txt">Fechar</button>
+      </div>
+      <div class="dialog-body">
+        <span class="field-label">Aparência</span>
+        <div class="theme-cards-grid">
+          <button type="button" class="theme-choice-card" data-set-theme="oceano-light">
+            <div class="theme-swatch-box" style="background: radial-gradient(circle at 12% 12%, #d3e2f7, #ebf1fa);">
+              <div style="position: absolute; left: 8px; right: 8px; top: 8px; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.86);"></div>
+              <div style="position: absolute; left: 8px; bottom: 8px; width: 28px; height: 7px; border-radius: 99px; background: #162654;"></div>
+            </div>
+            <strong>Oceano Claro</strong>
+            <small>Azul suave translúcido</small>
+          </button>
+          <button type="button" class="theme-choice-card" data-set-theme="oceano-dark">
+            <div class="theme-swatch-box" style="background: radial-gradient(circle at 12% 12%, #1d3678, #071024);">
+              <div style="position: absolute; left: 8px; right: 8px; top: 8px; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.12);"></div>
+              <div style="position: absolute; left: 8px; bottom: 8px; width: 28px; height: 7px; border-radius: 99px; background: #38d9c0;"></div>
+            </div>
+            <strong>Oceano Escuro</strong>
+            <small>Azul marinho e vidro</small>
           </button>
         </div>
-      </div>
 
-      <div class="dialog-scroll">
-        <div class="metrics-grid">
-          <div>
-            <span class="field-label">Módulos</span>
-            <span id="stat-total-modules" class="tabular-nums" style="font-size: 1.15rem; font-weight: 700; display: block; margin-top: 2px;">0</span>
-          </div>
-          <div>
-            <span class="field-label">Aulas</span>
-            <span id="stat-total-lessons" class="tabular-nums" style="font-size: 1.15rem; font-weight: 700; color: var(--accent-navy); display: block; margin-top: 2px;">0</span>
-          </div>
-          <div>
-            <span class="field-label">Provas</span>
-            <span id="stat-total-exams" class="tabular-nums" style="font-size: 1.15rem; font-weight: 700; color: var(--tone-info); display: block; margin-top: 2px;">0</span>
+        <span class="field-label">Resumo do caderno</span>
+        <div class="settings-stats-row">
+          <div class="settings-stat-box"><strong id="stat-total-modules" class="tabular-nums">0</strong><span>Módulos</span></div>
+          <div class="settings-stat-box"><strong id="stat-total-lessons" class="tabular-nums">0</strong><span>Aulas</span></div>
+          <div class="settings-stat-box"><strong id="stat-total-exams" class="tabular-nums">0</strong><span>Provas</span></div>
+        </div>
+
+        <div class="settings-row-card">
+          <div style="font-size: 0.9rem; font-weight: 500;">Backup local (JSON)</div>
+          <div style="font-size: 0.8rem; color: var(--ink-muted); margin-top: 2px;">Seus dados atuais são preservados automaticamente e compatíveis com backups anteriores.</div>
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button type="button" id="btn-export-backup" class="btn-secondary" style="flex: 1;">Exportar</button>
+            <label class="btn-secondary" style="flex: 1; cursor: pointer;">
+              <span>Restaurar</span>
+              <input type="file" id="input-import-backup" accept="application/json,.json" hidden />
+            </label>
           </div>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <span class="field-label">Segurança de Dados</span>
-          <button type="button" id="btn-export-backup" class="btn-secondary" style="width: 100%; min-height: 46px; justify-content: space-between;">
-            <span>Exportar Backup (JSON)</span>
-            <span style="font-size: 0.72rem; color: var(--ink-muted);">Baixar</span>
-          </button>
-
-          <label for="input-import-backup" class="btn-secondary" style="width: 100%; min-height: 46px; justify-content: space-between; cursor: pointer;">
-            <span>Restaurar Backup (JSON)</span>
-            <span style="font-size: 0.72rem; color: var(--ink-muted);">Carregar</span>
-            <input type="file" id="input-import-backup" accept=".json" class="visually-hidden">
-          </label>
+        <div class="settings-row-card">
+          <div id="settings-install-title" style="font-size: 0.9rem; font-weight: 500;">Aplicativo Offline</div>
+          <div id="settings-install-desc" style="font-size: 0.8rem; color: var(--ink-muted); margin-top: 2px;">Funciona sem internet após instalado</div>
+          <button type="button" id="btn-install-pwa" class="btn-primary" style="width: 100%; margin-top: 10px;" hidden>Instalar aplicativo</button>
         </div>
 
-        <div style="padding-top: 10px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px;">
-          <span class="field-label">Instalação no Celular</span>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-canvas); border: 1px solid var(--border-subtle);">
-            <div style="min-width: 0;">
-              <span id="settings-install-title" style="font-size: 0.78rem; font-weight: 600; display: block;">Aplicativo Offline (PWA)</span>
-              <span id="settings-install-desc" style="font-size: 0.7rem; color: var(--ink-muted); display: block; line-height: 1.35;">Abra no Google Chrome e toque em Instalar</span>
-            </div>
-            <button type="button" id="btn-install-pwa" class="btn-primary" style="min-height: 36px; padding: 0 12px; flex-shrink: 0;" hidden>Instalar App</button>
+        <div class="settings-row-card" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div>
+            <div style="font-size: 0.88rem; font-weight: 500;">Meu Estudo <span id="settings-version-label">v4.0.0</span></div>
+            <div id="settings-build-label" style="font-size: 0.78rem; color: var(--ink-muted);"></div>
+            <div id="settings-update-status" style="font-size: 0.76rem; color: var(--acc); margin-top: 2px;"></div>
           </div>
-        </div>
-
-        <div style="padding-top: 10px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span class="field-label">Versão do Aplicativo</span>
-            <span id="settings-version-label" class="badge-pill badge-pill--navy tabular-nums">v3.0.0</span>
-          </div>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-canvas); border: 1px solid var(--border-subtle);">
-            <div>
-              <span id="settings-build-label" class="tabular-nums" style="font-size: 0.78rem; font-weight: 600; display: block;">11/11/2026</span>
-              <span id="settings-update-status" style="font-size: 0.7rem; color: var(--ink-muted);">Offline-First PWA</span>
-            </div>
-            <button type="button" id="btn-check-update-manual" class="btn-secondary" style="min-height: 36px;">Verificar</button>
-          </div>
+          <button type="button" id="btn-check-update-manual" class="btn-secondary" style="height: 36px; padding: 0 12px; font-size: 0.8rem;">Verificar</button>
         </div>
       </div>
     </div>
   </dialog>
 
-  <!-- ==================== MODAL: BUSCA RÁPIDA GLOBAL ==================== -->
-  <dialog id="modal-search" class="app-dialog" closedby="any" aria-label="Busca rápida global">
-    <div class="dialog-card">
-      <div data-dialog-drag class="drag-header">
-        <div class="drag-pill" aria-hidden="true"></div>
-        <search>
-          <form id="form-global-search" style="display: flex; align-items: center; gap: 8px;">
-            <label for="global-search-input" class="visually-hidden">Buscar aula, módulo ou marcador clínico</label>
-            <input type="search" id="global-search-input" name="q" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Buscar aula, módulo, Alerta, Padrão-Ouro…" class="field-input" style="min-height: 42px; flex: 1;">
-            <button type="button" id="btn-close-modal-search" class="close-circle-btn touch-target" aria-label="Fechar busca">
-              <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-            </button>
-          </form>
-        </search>
-      </div>
-
-      <div id="search-quick-tags" class="search-chip-row scrollbar-none">
-        <button type="button" data-search-chip="" class="search-chip-btn is-active">Tudo</button>
-        <button type="button" data-search-chip="revisar" class="search-chip-btn">Revisar Hoje</button>
-        <button type="button" data-search-chip="pendente" class="search-chip-btn">Pendentes</button>
-        <button type="button" data-search-chip="Alerta:" class="search-chip-btn">Alertas</button>
-        <button type="button" data-search-chip="Padrão-Ouro:" class="search-chip-btn">Padrão-Ouro</button>
-        <button type="button" data-search-chip="Fisiopato:" class="search-chip-btn">Fisiopato</button>
-        <button type="button" data-search-chip="Conduta:" class="search-chip-btn">Conduta</button>
-      </div>
-
-      <div id="global-search-results" style="overflow-y: auto; flex: 1; min-height: 200px;"></div>
-    </div>
-  </dialog>
-
-  <!-- ==================== MODAL: CONFIRMAÇÃO NATIVA ==================== -->
-  <dialog id="modal-confirm" class="app-dialog" closedby="any" aria-labelledby="confirm-modal-title">
-    <div class="dialog-card">
-      <div class="drag-pill" aria-hidden="true"></div>
-      <div>
-        <h3 id="confirm-modal-title" class="modal-heading">Confirmar Ação</h3>
-        <p id="confirm-modal-message" style="margin-top: 6px; font-size: 0.85rem; color: var(--ink-muted); line-height: 1.5;"></p>
-      </div>
-      <div style="display: flex; align-items: center; gap: 10px; padding-top: 4px;">
-        <button type="button" id="btn-confirm-cancel" autofocus class="btn-secondary" style="flex: 1; min-height: 44px;">Cancelar</button>
-        <button type="button" id="btn-confirm-ok" class="btn-danger-solid" style="flex: 1;">Confirmar</button>
+  <!-- =======================================================================
+       DIALOG: CONFIRMAÇÃO (#modal-confirm)
+       ======================================================================= -->
+  <dialog id="modal-confirm" class="app-dialog" closedby="any" aria-labelledby="confirm-title">
+    <div class="dialog-card confirm-card">
+      <h3 id="confirm-title" class="dialog-title">Confirmar</h3>
+      <p id="confirm-message" style="font-size: 0.88rem; color: var(--ink-muted); margin-top: 8px; line-height: 1.45;"></p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-confirm-cancel" class="btn-secondary">Cancelar</button>
+        <button type="button" id="btn-confirm-ok" class="btn-primary">Confirmar</button>
       </div>
     </div>
   </dialog>
 
-  <!-- ==================== TOAST PILL (COM DESFAZER 1-TOQUE) ==================== -->
-  <div id="toast-container" role="status" aria-live="polite" class="toast-host">
+  <!-- TOAST -->
+  <div id="toast-container" class="toast-host" role="status" aria-live="polite">
     <div id="toast-pill" class="toast-pill">
-      <span id="toast-icon" aria-hidden="true" style="display: inline-flex; width: 16px; height: 16px;"></span>
-      <span id="toast-msg">Operação realizada</span>
+      <span id="toast-icon" style="display: inline-flex; width: 16px; height: 16px;" aria-hidden="true"></span>
+      <span id="toast-msg"></span>
       <button type="button" id="toast-undo-btn" class="toast-undo-btn" hidden>Desfazer</button>
     </div>
   </div>
