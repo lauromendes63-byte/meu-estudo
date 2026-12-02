@@ -18,6 +18,9 @@ export function createLessonSheet({ engine, router }) {
   const qaBox = document.getElementById('lesson-qa-box');
   const titleInput = document.getElementById('lesson-title-input');
   const hintEl = document.getElementById('lesson-qa-hint');
+  const saveFeedbackEl = document.getElementById('lesson-save-feedback');
+  const saveFeedbackTextEl = document.getElementById('lesson-save-feedback-text');
+  const btnUndoLast = document.getElementById('btn-undo-last-lesson');
   const chipsContainer = document.getElementById('lesson-module-chips');
   const studiedToggle = document.getElementById('lesson-studied-toggle');
 
@@ -32,6 +35,11 @@ export function createLessonSheet({ engine, router }) {
   let lastUsedModuleId = null;
   let detailsOpen = false;
   let editingLessonId = null;
+  let numberManuallyEdited = false;
+  let moduleLockedByContext = false;
+  let sessionAddedCount = 0;
+  let lastAddedLessonId = null;
+  let lastDetectedModuleId = null;
 
   async function close() {
     await router.closeDialogOverlay(dlg);
@@ -40,6 +48,48 @@ export function createLessonSheet({ engine, router }) {
   wireDialogBackdropDismiss(dlg, close);
   btnClose?.addEventListener('click', close);
   attachSheetDrag({ surface: dragSurface, handle: dragHandle, onDismiss: close });
+
+  function updateCloseButtonLabel() {
+    if (!btnClose) return;
+    btnClose.textContent =
+      !editingLessonId && sessionAddedCount > 0 ? `Pronto (${sessionAddedCount})` : 'Pronto';
+  }
+
+  function hideInlineFeedback() {
+    if (saveFeedbackEl) saveFeedbackEl.hidden = true;
+    lastAddedLessonId = null;
+  }
+
+  function showInlineFeedback(text, lessonId) {
+    if (!saveFeedbackEl || !saveFeedbackTextEl) return;
+    saveFeedbackTextEl.textContent = text;
+    lastAddedLessonId = lessonId || null;
+    if (btnUndoLast) btnUndoLast.hidden = !lastAddedLessonId;
+    saveFeedbackEl.hidden = false;
+    saveFeedbackEl.classList.remove('is-pulsing');
+    void saveFeedbackEl.offsetWidth;
+    saveFeedbackEl.classList.add('is-pulsing');
+  }
+
+  btnUndoLast?.addEventListener('click', () => {
+    if (!lastAddedLessonId) return;
+    const targetLesson = engine.getLesson(lastAddedLessonId);
+    const modId = targetLesson?.moduleId || moduleInput?.value || null;
+    const deleted = engine.deleteLesson(lastAddedLessonId);
+    if (!deleted) return;
+
+    vibrate([8, 16, 8]);
+    sessionAddedCount = Math.max(0, sessionAddedCount - 1);
+    updateCloseButtonLabel();
+    hideInlineFeedback();
+    numberManuallyEdited = false;
+    if (modId) {
+      syncNextNumber(modId);
+      syncExamSelect(modId, examSelect?.value || '');
+    }
+    syncLiveHint();
+    titleInput?.focus({ preventScroll: true });
+  });
 
   function setDetailsOpen(open) {
     detailsOpen = Boolean(open);
@@ -57,6 +107,11 @@ export function createLessonSheet({ engine, router }) {
     setDetailsOpen(!detailsOpen);
   });
 
+  numberInput?.addEventListener('input', () => {
+    numberManuallyEdited = true;
+    syncLiveHint();
+  });
+
   function getSelectedModule() {
     return (
       engine.getModule(moduleInput?.value) ||
@@ -66,27 +121,40 @@ export function createLessonSheet({ engine, router }) {
     );
   }
 
+  function findModuleByPrefix(prefixRaw) {
+    const prefixNorm = normalizeText(prefixRaw);
+    if (prefixNorm.length < 3 || engine.state.modules.length === 0) return null;
+    return (
+      engine.state.modules.find((m) => normalizeText(m.name).startsWith(prefixNorm)) || null
+    );
+  }
+
   function parseOneLineInput(rawText) {
     const trimmed = String(rawText || '').trim();
     if (!trimmed) return null;
 
-    // Em modo de edição, não remove o primeiro termo do título
     if (editingLessonId) {
       return { mod: getSelectedModule(), title: trimmed, matchedPrefix: false };
     }
 
-    const parts = trimmed.split(/\s+/);
-    const firstNorm = normalizeText(parts[0]);
+    // Sintaxe explícita com dois-pontos funciona sempre (ex.: "neuro: AVC hemorrágico")
+    const colonIdx = trimmed.indexOf(':');
+    if (colonIdx >= 3 && colonIdx <= 24) {
+      const prefix = trimmed.slice(0, colonIdx).trim();
+      if (!prefix.includes(' ')) {
+        const matchedMod = findModuleByPrefix(prefix);
+        if (matchedMod) {
+          const rest = trimmed.slice(colonIdx + 1).trim();
+          const capRest = rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';
+          return { mod: matchedMod, title: capRest, matchedPrefix: true };
+        }
+      }
+    }
 
-    if (firstNorm.length >= 3 && engine.state.modules.length > 0) {
-      const matchedMod = engine.state.modules.find((m) => {
-        const mNorm = normalizeText(m.name);
-        return (
-          mNorm.startsWith(firstNorm) ||
-          mNorm.split(/\s+/).some((word) => word.startsWith(firstNorm))
-        );
-      });
-
+    // Auto-detecção por prefixo apenas quando aberto globalmente (sem módulo fixado)
+    if (!moduleLockedByContext) {
+      const parts = trimmed.split(/\s+/);
+      const matchedMod = findModuleByPrefix(parts[0]);
       if (matchedMod) {
         const rest = parts.slice(1).join(' ').trim();
         const capRest = rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';
@@ -127,13 +195,8 @@ export function createLessonSheet({ engine, router }) {
 
   function syncNextNumber(moduleId) {
     if (!numberInput || editingLessonId) return;
-    if (!moduleId) {
-      numberInput.value = '1';
-      return;
-    }
-    const existing = engine.state.lessons.filter((l) => l.moduleId === moduleId);
-    const maxNum = existing.reduce((max, l) => Math.max(max, Number(l.number) || 0), 0);
-    numberInput.value = String(maxNum + 1);
+    const nextNum = moduleId ? engine.getNextLessonNumber(moduleId) : 1;
+    numberInput.value = String(nextNum);
   }
 
   function renderModuleChips(activeModuleId) {
@@ -154,6 +217,8 @@ export function createLessonSheet({ engine, router }) {
             vibrate(6);
             if (moduleInput) moduleInput.value = mod.id;
             lastUsedModuleId = mod.id;
+            moduleLockedByContext = true;
+            numberManuallyEdited = false;
             syncNextNumber(mod.id);
             syncExamSelect(mod.id, examSelect?.value || '');
             syncLiveHint();
@@ -173,6 +238,13 @@ export function createLessonSheet({ engine, router }) {
       for (const chip of chipsContainer?.querySelectorAll('[data-mod-chip]') || []) {
         chip.classList.toggle('is-active', chip.dataset.modChip === activeMod.id);
       }
+      if (!editingLessonId && activeMod.id !== lastDetectedModuleId) {
+        lastDetectedModuleId = activeMod.id;
+        if (!numberManuallyEdited) {
+          syncNextNumber(activeMod.id);
+        }
+        syncExamSelect(activeMod.id, examSelect?.value || '');
+      }
     }
 
     if (editingLessonId) {
@@ -181,21 +253,33 @@ export function createLessonSheet({ engine, router }) {
       return;
     }
 
+    const existingCount = activeMod ? engine.getLessonsForModule(activeMod.id).length : 0;
+    const previewNum = numberManuallyEdited
+      ? Math.max(1, parseInt(numberInput?.value, 10) || 1)
+      : activeMod
+        ? engine.getNextLessonNumber(activeMod.id)
+        : 1;
+    const paddedNum = String(previewNum).padStart(2, '0');
+
     if (!parsed) {
-      hintEl.textContent = activeMod
-        ? `Comece pelo módulo (neuro, orto, endo…) · atual: ${activeMod.name}`
-        : 'Crie um módulo antes de cadastrar uma aula';
+      if (!activeMod) {
+        hintEl.textContent = 'Crie um módulo antes de cadastrar uma aula';
+      } else if (existingCount > 0) {
+        hintEl.textContent = `${activeMod.name} (${existingCount} ${existingCount === 1 ? 'aula' : 'aulas'}) · próxima: Aula ${paddedNum}`;
+      } else {
+        hintEl.textContent = `${activeMod.name} · primeira aula (01)`;
+      }
       hintEl.classList.remove('is-ready');
       return;
     }
 
     if (!parsed.title) {
-      hintEl.textContent = `${parsed.mod?.name || 'Módulo'} selecionado — agora digite o nome da aula`;
+      hintEl.textContent = `${parsed.mod?.name || 'Módulo'} (Aula ${paddedNum}) — agora digite o nome da aula`;
       hintEl.classList.remove('is-ready');
       return;
     }
 
-    hintEl.textContent = `${parsed.mod?.name || 'Módulo'} · “${parsed.title}” · aperte Enter para salvar`;
+    hintEl.textContent = `${parsed.mod?.name || 'Módulo'} · Aula ${paddedNum} · “${parsed.title}”`;
     hintEl.classList.add('is-ready');
   }
 
@@ -232,7 +316,8 @@ export function createLessonSheet({ engine, router }) {
 
     const targetMod = parsed.mod;
     const isStudied = Boolean(studiedToggle?.checked);
-    const desiredNumber = Number(numberInput?.value) || undefined;
+    const desiredNumber = parseInt(numberInput?.value, 10);
+    const hasCustomNum = Number.isFinite(desiredNumber) && desiredNumber >= 1;
     const examId = examSelect?.value || null;
     const notes = notesInput?.value || '';
 
@@ -240,7 +325,7 @@ export function createLessonSheet({ engine, router }) {
       id: editingLessonId || null,
       moduleId: targetMod.id,
       title: parsed.title,
-      number: editingLessonId ? desiredNumber : undefined,
+      number: editingLessonId || numberManuallyEdited ? (hasCustomNum ? desiredNumber : undefined) : undefined,
       notes,
       examId,
       isStudied
@@ -253,6 +338,7 @@ export function createLessonSheet({ engine, router }) {
 
     lastUsedModuleId = targetMod.id;
     if (moduleInput) moduleInput.value = targetMod.id;
+    lastDetectedModuleId = targetMod.id;
     vibrate(12);
 
     if (editingLessonId) {
@@ -261,20 +347,27 @@ export function createLessonSheet({ engine, router }) {
       return;
     }
 
-    // Modo cadastro rápido: limpa e mantém pronto para cadastrar a próxima aula em 1 linha!
+    // Modo cadastro rápido: limpa, atualiza o próximo número automaticamente e mostra confirmação visível dentro do sheet!
+    sessionAddedCount += 1;
+    numberManuallyEdited = false;
+    updateCloseButtonLabel();
+
     if (titleInput) titleInput.value = '';
     if (notesInput) notesInput.value = '';
     syncNextNumber(targetMod.id);
     syncExamSelect(targetMod.id, examId || '');
     renderModuleChips(targetMod.id);
     syncLiveHint();
-    titleInput?.focus({ preventScroll: true });
 
-    showToast(
+    const savedNumLabel = String(res.lesson.number).padStart(2, '0');
+    showInlineFeedback(
       isStudied
-        ? `Salva em ${targetMod.name} · revisões D+1, D+7 e D+30 agendadas`
-        : `Salva em ${targetMod.name} · pronto para a próxima`
+        ? `Aula ${savedNumLabel} “${res.lesson.title}” salva em ${targetMod.name} · revisões agendadas`
+        : `Aula ${savedNumLabel} “${res.lesson.title}” salva em ${targetMod.name}`,
+      res.lesson.id
     );
+
+    titleInput?.focus({ preventScroll: true });
   });
 
   function openCreate(preferredModuleId = null) {
@@ -284,16 +377,30 @@ export function createLessonSheet({ engine, router }) {
     }
 
     editingLessonId = null;
+    numberManuallyEdited = false;
+    sessionAddedCount = 0;
+    hideInlineFeedback();
+    updateCloseButtonLabel();
+
+    const preferredMod = preferredModuleId ? engine.getModule(preferredModuleId) : null;
+    moduleLockedByContext = Boolean(preferredMod);
+
     if (idInput) idInput.value = '';
     if (sheetTitleEl) sheetTitleEl.textContent = 'Nova aula';
 
     const defaultMod =
-      engine.getModule(preferredModuleId) ||
+      preferredMod ||
       engine.getModule(lastUsedModuleId) ||
       engine.state.modules[0];
 
+    lastDetectedModuleId = defaultMod?.id || null;
     if (moduleInput) moduleInput.value = defaultMod?.id || '';
-    if (titleInput) titleInput.value = '';
+    if (titleInput) {
+      titleInput.value = '';
+      titleInput.placeholder = moduleLockedByContext
+        ? `Nova aula em ${defaultMod.name}…`
+        : 'Ex.: neuro AVC hemorrágico';
+    }
     if (notesInput) notesInput.value = '';
     if (studiedToggle) studiedToggle.checked = false;
 
@@ -312,10 +419,20 @@ export function createLessonSheet({ engine, router }) {
     if (!lesson) return;
 
     editingLessonId = lesson.id;
+    numberManuallyEdited = false;
+    moduleLockedByContext = true;
+    sessionAddedCount = 0;
+    hideInlineFeedback();
+    updateCloseButtonLabel();
+
+    lastDetectedModuleId = lesson.moduleId;
     if (idInput) idInput.value = lesson.id;
     if (sheetTitleEl) sheetTitleEl.textContent = 'Editar aula';
     if (moduleInput) moduleInput.value = lesson.moduleId;
-    if (titleInput) titleInput.value = lesson.title;
+    if (titleInput) {
+      titleInput.value = lesson.title;
+      titleInput.placeholder = 'Nome da aula';
+    }
     if (numberInput) numberInput.value = String(lesson.number || 1);
     if (notesInput) notesInput.value = lesson.notes || '';
     if (studiedToggle) studiedToggle.checked = Boolean(lesson.isStudied);

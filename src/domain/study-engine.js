@@ -129,14 +129,15 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
     getLessonsForModule(moduleId) {
       return state.lessons
         .filter((l) => l.moduleId === moduleId)
-        .sort((a, b) => Number(a.number) - Number(b.number));
+        .sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0) || (a.createdAt || 0) - (b.createdAt || 0));
     },
 
     getNextLessonNumber(moduleId) {
       if (!moduleId) return 1;
       const lessons = this.getLessonsForModule(moduleId);
       if (lessons.length === 0) return 1;
-      return Math.max(...lessons.map((l) => Number(l.number) || 0)) + 1;
+      const maxExisting = lessons.reduce((max, l) => Math.max(max, Number(l.number) || 0), 0);
+      return Math.max(lessons.length, maxExisting) + 1;
     },
 
     getModuleProgress(moduleId) {
@@ -357,12 +358,25 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
     moveLessonOrder(lessonId, delta) {
       const target = this.getLesson(lessonId);
       if (!target || !delta) return null;
-      const modLessons = state.lessons
-        .filter((l) => l.moduleId === target.moduleId)
-        .sort((a, b) => (a.number || 0) - (b.number || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+      const modLessons = this.getLessonsForModule(target.moduleId);
       const idx = modLessons.findIndex((l) => l.id === lessonId);
       const nextIdx = Math.max(0, Math.min(modLessons.length - 1, idx + delta));
       if (idx < 0 || idx === nextIdx) return null;
+      const ids = modLessons.map((l) => l.id);
+      const [moved] = ids.splice(idx, 1);
+      ids.splice(nextIdx, 0, moved);
+      return this.reorderModuleLessons(target.moduleId, ids);
+    },
+
+    moveLessonToPosition(lessonId, oneBasedPos) {
+      const target = this.getLesson(lessonId);
+      if (!target) return null;
+      const modLessons = this.getLessonsForModule(target.moduleId);
+      const idx = modLessons.findIndex((l) => l.id === lessonId);
+      const parsedPos = parseInt(oneBasedPos, 10);
+      if (idx < 0 || !Number.isFinite(parsedPos)) return null;
+      const nextIdx = Math.max(0, Math.min(modLessons.length - 1, parsedPos - 1));
+      if (idx === nextIdx) return null;
       const ids = modLessons.map((l) => l.id);
       const [moved] = ids.splice(idx, 1);
       ids.splice(nextIdx, 0, moved);
@@ -445,7 +459,14 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
       const resolvedModuleId = moduleId || state.modules[0]?.id;
       if (!resolvedModuleId) return null;
 
-      const lessonNum = Math.max(1, parseInt(number, 10) || 1);
+      const parsedNum = parseInt(number, 10);
+      const existingLesson = id ? this.getLesson(id) : null;
+      const lessonNum =
+        Number.isFinite(parsedNum) && parsedNum >= 1
+          ? parsedNum
+          : existingLesson
+            ? Math.max(1, Number(existingLesson.number) || 1)
+            : this.getNextLessonNumber(resolvedModuleId);
       const trimmedNotes = String(notes || '').trim();
       const normalizedExamId = examId || null;
       const todayStr = todayFn();

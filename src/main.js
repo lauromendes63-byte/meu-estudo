@@ -137,9 +137,10 @@ function bootstrap() {
     headerNav.sync();
   });
 
-  // Left-edge swipe-back on module detail
+  // Left-edge swipe-back on module detail (disabled while reordering so drag handle never conflicts)
   attachMasterDetailSwipeBack({
     pane: document.getElementById('tab-modulo-detail'),
+    shouldIgnoreStart: () => moduleDetailView.isReordering(),
     onCommitBack: () => {
       moduleDetailView.exitReorderMode();
       router.closeModuleDetail({ skipTransition: true });

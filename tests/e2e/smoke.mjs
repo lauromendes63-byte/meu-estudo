@@ -87,7 +87,7 @@ async function run() {
     }
 
     const versionJson = await (await fetch(`${BASE_URL}version.json`)).json();
-    assert(versionJson.version === '4.0.0', `Expected version.json 4.0.0, got ${versionJson.version}`);
+    assert(versionJson.version === '4.1.0', `Expected version.json 4.1.0, got ${versionJson.version}`);
 
     // 0b. Persistent WebAPK installability check via CDP
     const auditProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'meu-estudo-pwa-'));
@@ -271,12 +271,15 @@ async function run() {
     const persistedTheme = await page.evaluate(() => document.documentElement.dataset.theme);
     assert(persistedTheme === 'oceano-dark', `Theme did not persist after reload: ${persistedTheme}`);
 
-    // 3. 1-line quick lesson capture ('neuro AVC hemorrágico' + Enter)
+    // 3. 1-line quick lesson capture ('neuro AVC hemorrágico' + Enter) + inline visible feedback
     await page.click('#fab-quick-add');
     await page.waitForSelector('#sheet-lesson[open]');
     await page.fill('#lesson-title-input', 'neuro AVC hemorrágico');
     await page.press('#lesson-title-input', 'Enter');
     await page.waitForTimeout(150);
+
+    const feedbackVisible = await page.locator('#lesson-save-feedback').isVisible();
+    assert(feedbackVisible, 'Inline save feedback banner did not appear inside #sheet-lesson');
 
     const addedLesson = await page.evaluate(() => {
       const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
@@ -284,19 +287,95 @@ async function run() {
     });
     assert(Boolean(addedLesson), '1-line quick capture failed to save AVC hemorrágico');
     assert(addedLesson.moduleId === 'm-neuro', `Prefix auto-detect failed, got ${addedLesson.moduleId}`);
+    assert(addedLesson.number === 1, `First Neuro lesson should be #1, got ${addedLesson.number}`);
+
+    // Add a 2nd lesson right after in Neurologia -> MUST auto-number as 2 (never 1!)
+    await page.fill('#lesson-title-input', 'Epilepsia focal');
+    await page.press('#lesson-title-input', 'Enter');
+    await page.waitForTimeout(150);
+    const secondNeuro = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons.find((l) => l.title === 'Epilepsia focal');
+    });
+    assert(Boolean(secondNeuro), '2nd sequential lesson failed to save');
+    assert(secondNeuro.number === 2, `2nd Neuro lesson should be #2, got ${secondNeuro.number}`);
+
     await page.click('#btn-close-sheet-lesson');
     await page.waitForTimeout(250);
 
-    // 4. Module Detail + Frictionless Reorder Mode
+    // 4. Module Detail: sequential add inside module (Ortopedia already has 2 -> must become 03),
+    // easy 48x48 check button, direct delete + Undo, and rock-solid Reorder Mode
     await page.click('button[aria-label="Abrir módulo Ortopedia"]');
     await page.waitForSelector('#tab-modulo-detail:not([hidden])');
+
+    // Add lesson from inside Ortopedia -> must recognize existing 2 lessons and assign #3!
+    await page.click('#btn-add-lesson-in-module');
+    await page.waitForSelector('#sheet-lesson[open]');
+    const hintBeforeType = await page.locator('#lesson-qa-hint').textContent();
+    assert(hintBeforeType.includes('03'), `Expected live hint to show Aula 03, got: ${hintBeforeType}`);
+    await page.fill('#lesson-title-input', 'Lesão de menisco');
+    await page.press('#lesson-title-input', 'Enter');
+    await page.waitForTimeout(150);
+    await page.click('#btn-close-sheet-lesson');
+    await page.waitForTimeout(220);
+
+    const thirdOrto = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons.find((l) => l.title === 'Lesão de menisco');
+    });
+    assert(Boolean(thirdOrto) && thirdOrto.moduleId === 'm-orto', 'Failed to add Lesão de menisco to Ortopedia');
+    assert(thirdOrto.number === 3, `Expected Lesão de menisco to get number 3, got ${thirdOrto.number}`);
+
+    // Verify large 48x48 check hit target & tapping check toggles studied WITHOUT opening modal
+    const checkBoxMetrics = await page.evaluate(() => {
+      const btn = document.querySelector('#detail-lessons-list .lesson-check-hit');
+      const r = btn.getBoundingClientRect();
+      return { width: r.width, height: r.height };
+    });
+    assert(checkBoxMetrics.width >= 44 && checkBoxMetrics.height >= 44, `Check hit target too small: ${JSON.stringify(checkBoxMetrics)}`);
+
+    await page.click('button[aria-label="Marcar Lesão de menisco como estudada"]');
+    await page.waitForTimeout(150);
+    const modalOpenedByCheck = await page.evaluate(() => document.getElementById('modal-lesson-view').open);
+    assert(!modalOpenedByCheck, 'Tapping studied check unexpectedly opened lesson viewer');
+    const isNowStudied = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons.find((l) => l.title === 'Lesão de menisco')?.isStudied;
+    });
+    assert(isNowStudied === true, 'Lesão de menisco was not marked as studied');
+
+    // Reorder mode: arrow up + position jump select + inline undo
     await page.click('#btn-toggle-reorder');
     await page.waitForSelector('#detail-reorder-banner:not([hidden])');
 
-    // Move 2nd lesson up to position 1
+    // Jump lesson #3 directly to position #1 via select
+    await page.selectOption('select[aria-label="Posição da aula Lesão de menisco"]', '1');
+    await page.waitForTimeout(150);
+    let reordered = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons
+        .filter((l) => l.moduleId === 'm-orto')
+        .sort((a, b) => a.number - b.number)
+        .map((l) => l.title);
+    });
+    assert(reordered[0] === 'Lesão de menisco', `Position jump reorder failed: ${JSON.stringify(reordered)}`);
+
+    // Undo via top banner button
+    await page.click('#btn-undo-reorder');
+    await page.waitForTimeout(150);
+    reordered = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons
+        .filter((l) => l.moduleId === 'm-orto')
+        .sort((a, b) => a.number - b.number)
+        .map((l) => l.title);
+    });
+    assert(reordered[2] === 'Lesão de menisco', `Banner Undo reorder failed: ${JSON.stringify(reordered)}`);
+
+    // Move 2nd lesson up to position 1 via arrow button
     await page.click('button[aria-label="Subir aula Luxação glenoumeral"]');
     await page.waitForTimeout(150);
-    const reordered = await page.evaluate(() => {
+    reordered = await page.evaluate(() => {
       const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
       return stored.lessons
         .filter((l) => l.moduleId === 'm-orto')
@@ -305,9 +384,31 @@ async function run() {
     });
     assert(
       reordered[0] === 'Luxação glenoumeral' && reordered[1] === 'Fraturas do fêmur proximal',
-      `Lesson reorder failed: ${JSON.stringify(reordered)}`
+      `Lesson arrow reorder failed: ${JSON.stringify(reordered)}`
     );
     await page.click('#btn-done-reorder');
+    await page.waitForTimeout(120);
+
+    // Direct delete lesson inside module + confirm + Undo restore
+    await page.click('button[aria-label="Excluir aula Lesão de menisco"]');
+    await page.waitForSelector('#modal-confirm[open]');
+    await page.click('#btn-confirm-ok');
+    await page.waitForTimeout(200);
+    const afterDelete = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons.some((l) => l.title === 'Lesão de menisco');
+    });
+    assert(afterDelete === false, 'Direct delete inside module did not remove lesson');
+
+    await page.waitForSelector('#toast-undo-btn:not([hidden])');
+    await page.click('#toast-undo-btn');
+    await page.waitForTimeout(150);
+    const afterUndoDelete = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.lessons.some((l) => l.title === 'Lesão de menisco');
+    });
+    assert(afterUndoDelete === true, 'Undo toast failed to restore deleted lesson');
+
     await page.click('#btn-back-modulos');
     await page.waitForSelector('#tab-modulos:not([hidden])');
 
@@ -376,7 +477,7 @@ async function run() {
     // 8. Safe XSS check on lesson viewer
     await page.click('button[aria-label="Abrir módulo Reumatologia"]');
     await page.waitForSelector('#tab-modulo-detail:not([hidden])');
-    await page.click('#detail-lessons-list button.lesson-title');
+    await page.click('#detail-lessons-list button.lesson-open-btn');
     await page.waitForSelector('#modal-lesson-view[open]');
     const xssTriggered = await page.evaluate(() => Boolean(window.__xss));
     assert(!xssTriggered, 'XSS script executed in lesson notes!');

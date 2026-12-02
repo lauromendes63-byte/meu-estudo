@@ -175,6 +175,28 @@ describe('createStudyEngine core domain workflows', () => {
     expect(engine.getLesson(l1.id).number).toBe(1);
     expect(engine.getLesson(l2.id).number).toBe(2);
     expect(engine.getLesson(l3.id).number).toBe(3);
+
+    // Jump directly to a 1-based position and undo
+    const jumpRes = engine.moveLessonToPosition(l3.id, 1);
+    expect(jumpRes).not.toBeNull();
+    expect(engine.getLesson(l3.id).number).toBe(1);
+    expect(engine.getLesson(l1.id).number).toBe(2);
+    jumpRes.undo();
+    expect(engine.getLesson(l3.id).number).toBe(3);
+  });
+
+  it('auto-increments lesson numbers when omitted and respects existing lesson counts even with duplicates', () => {
+    const engine = setupEngine();
+    const { mod } = engine.saveModule({ name: 'Cardiologia', iconKey: 'heart', colorKey: 'crimson' });
+    const { lesson: a } = engine.saveLesson({ moduleId: mod.id, title: 'ECG básico' });
+    const { lesson: b } = engine.saveLesson({ moduleId: mod.id, title: 'Arritmias' });
+    expect(a.number).toBe(1);
+    expect(b.number).toBe(2);
+
+    // Simulate legacy duplicate number: 1 records
+    b.number = 1;
+    const { lesson: c } = engine.saveLesson({ moduleId: mod.id, title: 'Insuficiência cardíaca' });
+    expect(c.number).toBe(3);
   });
 
   it('builds chronological agenda timeline and toggles Ocean Light/Dark theme', () => {

@@ -52,9 +52,9 @@ export function createLessonViewer({ engine, router, onEditLesson }) {
       danger: true
     });
     if (ok) {
-      engine.deleteLesson(lesson.id);
+      const res = engine.deleteLesson(lesson.id);
       vibrate([10, 20, 10]);
-      showToast('Aula removida');
+      showToast({ message: `“${lesson.title}” removida`, undoFn: res?.undo });
       await close();
     }
   });

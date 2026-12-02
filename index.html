@@ -81,8 +81,11 @@
         </div>
 
         <div id="detail-reorder-banner" class="reorder-banner" hidden>
-          <span>Arraste a aula para mudar a posição ou use as setas ↑↓</span>
-          <button type="button" id="btn-done-reorder" class="section-action-link">Pronto</button>
+          <span>Use o número, as setas ↑↓ ou arraste pelo ícone ⋮⋮</span>
+          <div class="reorder-banner-actions">
+            <button type="button" id="btn-undo-reorder" class="section-action-link" hidden>Desfazer</button>
+            <button type="button" id="btn-done-reorder" class="section-action-link">Pronto</button>
+          </div>
         </div>
 
         <div id="detail-lessons-list"></div>
@@ -179,6 +182,10 @@
           <button type="submit" id="btn-save-lesson" class="qa-submit-btn">Salvar</button>
         </div>
         <div id="lesson-qa-hint" class="qa-hint">Comece pelo módulo (neuro, orto, endo…) e aperte Enter</div>
+        <div id="lesson-save-feedback" class="qa-save-feedback" hidden role="status" aria-live="polite">
+          <span id="lesson-save-feedback-text"></span>
+          <button type="button" id="btn-undo-last-lesson" class="qa-feedback-undo">Desfazer</button>
+        </div>
 
         <div id="lesson-module-chips" class="chips-wrap" role="group" aria-label="Selecionar módulo"></div>
 
@@ -425,7 +432,7 @@
 
         <div class="settings-row-card" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
           <div>
-            <div style="font-size: 0.88rem; font-weight: 500;">Meu Estudo <span id="settings-version-label">v4.0.0</span></div>
+            <div style="font-size: 0.88rem; font-weight: 500;">Meu Estudo <span id="settings-version-label">v4.1.0</span></div>
             <div id="settings-build-label" style="font-size: 0.78rem; color: var(--ink-muted);"></div>
             <div id="settings-update-status" style="font-size: 0.76rem; color: var(--acc); margin-top: 2px;"></div>
           </div>

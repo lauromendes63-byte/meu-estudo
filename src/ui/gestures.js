@@ -153,7 +153,7 @@ export function attachSheetDrag({ surface, handle, onDismiss }) {
   };
 }
 
-export function attachMasterDetailSwipeBack({ pane, onCommitBack }) {
+export function attachMasterDetailSwipeBack({ pane, shouldIgnoreStart, onCommitBack }) {
   if (!pane) return () => {};
 
   let startX = 0;
@@ -165,6 +165,7 @@ export function attachMasterDetailSwipeBack({ pane, onCommitBack }) {
 
   const onTouchStart = (event) => {
     if (pane.hidden || event.touches.length !== 1) return;
+    if (shouldIgnoreStart?.(event)) return;
     const touch = event.touches[0];
     if (touch.clientX > 36) return;
     if (activeAnim) {
