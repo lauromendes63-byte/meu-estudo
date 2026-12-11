@@ -19,11 +19,11 @@ import { createHeaderNav } from './ui/views/header-nav.js';
 import { createModulesView } from './ui/views/modules-view.js';
 import { createModuleDetailView } from './ui/views/module-detail-view.js';
 import { createStudyView } from './ui/views/study-view.js';
-import { createExamsView } from './ui/views/exams-view.js';
+import { createGradesView } from './ui/views/grades-view.js';
 import { createLessonSheet } from './ui/views/lesson-sheet.js';
 import { createLessonViewer } from './ui/views/lesson-viewer.js';
 import { createModuleModal } from './ui/views/module-modal.js';
-import { createExamModal } from './ui/views/exam-modal.js';
+import { createGradeSheet } from './ui/views/grade-sheet.js';
 import { createSearchModal } from './ui/views/search-modal.js';
 import { createSettingsModal } from './ui/views/settings-modal.js';
 
@@ -38,11 +38,11 @@ function bootstrap() {
   let modulesView = null;
   let moduleDetailView = null;
   let studyView = null;
-  let examsView = null;
+  let gradesView = null;
   let lessonViewer = null;
   let moduleModal = null;
   let lessonSheet = null;
-  let examModal = null;
+  let gradeSheet = null;
   let searchModal = null;
   let settingsModal = null;
 
@@ -52,7 +52,7 @@ function bootstrap() {
       moduleDetailView?.render();
     }
     studyView?.render();
-    examsView?.render();
+    gradesView?.render();
     lessonViewer?.render();
   }
 
@@ -69,11 +69,7 @@ function bootstrap() {
 
   moduleModal = createModuleModal({ engine, router });
   lessonSheet = createLessonSheet({ engine, router });
-  examModal = createExamModal({
-    engine,
-    router,
-    onNeedModule: () => moduleModal.open(null)
-  });
+  gradeSheet = createGradeSheet({ engine, router });
 
   lessonViewer = createLessonViewer({
     engine,
@@ -121,15 +117,19 @@ function bootstrap() {
     onViewLesson: (lessonId) => lessonViewer.open(lessonId)
   });
 
-  examsView = createExamsView({
+  gradesView = createGradesView({
     engine,
-    onOpenCreateExam: () => examModal.open(null),
-    onOpenEditExam: (examId) => examModal.open(examId),
-    onOpenModuleDetail: (moduleId) => router.openModuleDetail(moduleId)
+    onOpenModuleGrades: (moduleId, opts) => gradeSheet.open(moduleId, opts),
+    onOpenCreateModule: () => moduleModal.open(null)
   });
 
   engine.subscribe((_, change) => {
     if (change?.scope === 'theme') {
+      headerNav.sync();
+      return;
+    }
+    if (change?.scope === 'grades-silent') {
+      gradesView?.render();
       headerNav.sync();
       return;
     }
@@ -147,7 +147,7 @@ function bootstrap() {
     }
   });
 
-  // Horizontal swipe navigation between Módulos <-> Agenda <-> Provas
+  // Horizontal swipe navigation between Módulos <-> Agenda <-> Notas
   attachTabSwipe({
     container: document.getElementById('main-content'),
     shouldIgnoreStart: () => router.isOverlayOpen() || Boolean(engine.state.currentModuleId),

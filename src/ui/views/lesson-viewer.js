@@ -102,12 +102,6 @@ export function createLessonViewer({ engine, router, onEditLesson }) {
           textContent: lesson.isStudied ? 'Estudada' : 'A estudar'
         })
       );
-      if (lesson.examId) {
-        const ex = engine.getExam(lesson.examId);
-        if (ex) {
-          badgesEl.appendChild(el('span', { className: 'pill-neutral', textContent: `Prova: ${ex.name}` }));
-        }
-      }
     }
 
     if (btnToggleStudied) {

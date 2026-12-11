@@ -87,7 +87,7 @@ async function run() {
     }
 
     const versionJson = await (await fetch(`${BASE_URL}version.json`)).json();
-    assert(versionJson.version === '4.1.0', `Expected version.json 4.1.0, got ${versionJson.version}`);
+    assert(versionJson.version === '4.2.0', `Expected version.json 4.2.0, got ${versionJson.version}`);
 
     // 0b. Persistent WebAPK installability check via CDP
     const auditProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'meu-estudo-pwa-'));
@@ -252,8 +252,8 @@ async function run() {
     assert(bootAudit.theme === 'oceano-light', `Default theme should be oceano-light, got ${bootAudit.theme}`);
     assert(bootAudit.activeTabVisible, 'First tab Módulos must be visible on boot');
     assert(
-      JSON.stringify(bootAudit.navLabels) === JSON.stringify(['Módulos', 'Agenda', 'Provas']),
-      `Expected tab order [Módulos, Agenda, Provas], got ${JSON.stringify(bootAudit.navLabels)}`
+      JSON.stringify(bootAudit.navLabels) === JSON.stringify(['Módulos', 'Agenda', 'Notas']),
+      `Expected tab order [Módulos, Agenda, Notas], got ${JSON.stringify(bootAudit.navLabels)}`
     );
     assert(
       JSON.stringify(bootAudit.iconKeys) === JSON.stringify(['bone', 'brain', 'reuma', 'psiq']),
@@ -425,29 +425,69 @@ async function run() {
     await page.click('#toast-undo-btn');
     await page.waitForTimeout(150);
 
-    // 6. Provas tab + expandable checklist + multi-module creation
-    await page.click('#app-dock .nav-btn[data-tab="tab-provas"]');
-    await page.waitForSelector('#tab-provas:not([hidden])');
-    const heroVisible = await page.locator('.exam-hero').isVisible();
-    assert(heroVisible, 'Provas hero card not visible');
+    // 6. Notas & Faltas tab (Estilo 3 — Bento + Aba Faltas) + Fluid Grade Sheet + Simulator + Undo
+    await page.click('#app-dock .nav-btn[data-tab="tab-notas"]');
+    await page.waitForSelector('#tab-notas:not([hidden])');
 
-    await page.click('#btn-open-create-exam');
-    await page.waitForSelector('#modal-exam[open]');
-    await page.fill('#exam-name-input', 'Simulado Integrado');
-    await page.click('#exam-date-presets [data-exam-days="14"]');
-    await page.click('#exam-modules-selector button:has-text("Neurologia")');
-    await page.click('#form-exam button[type="submit"]');
-    await page.waitForSelector('#modal-exam:not([open])');
+    const notasHeaderKicker = await page.locator('#header-kicker').textContent();
+    assert(
+      !notasHeaderKicker.includes('Excelente') && !notasHeaderKicker.includes('Regular'),
+      `Header kicker must not show concept legend: ${notasHeaderKicker}`
+    );
+
+    const bentoCount = await page.locator('.grades-bento-card').count();
+    assert(bentoCount === 4, `Expected 4 Bento module grade cards, got ${bentoCount}`);
+
+    // Open Ortopedia fluid grade sheet
+    await page.click('button[aria-label="Notas e metas de Ortopedia"]');
+    await page.waitForSelector('#modal-module-grades[open]');
+
+    // Apply 1-tap preset P1 + P2 + OSCE (Soma até 10)
+    await page.click('#gs-presets-wrap button:has-text("P1 + P2 + OSCE")');
     await page.waitForTimeout(100);
 
-    const newExam = await page.evaluate(() => {
-      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
-      return stored.exams.find((e) => e.name === 'Simulado Integrado');
-    });
-    assert(Boolean(newExam), 'Failed to create new multi-module exam');
-    assert(newExam.moduleIds.length >= 2, `Expected multi-module exam, got ${JSON.stringify(newExam.moduleIds)}`);
+    // Type comma decimal scores WITHOUT losing focus (zero lag / zero modal re-animation!)
+    const scoreInputs = page.locator('#gs-assessments-list .gs-score-input');
+    await scoreInputs.nth(0).focus();
+    await scoreInputs.nth(0).fill('3,4');
+    const stillFocused = await scoreInputs.nth(0).evaluate((el) => document.activeElement === el);
+    assert(stillFocused, 'Score input lost focus while typing — indicates destructive re-render!');
 
-    // 7. Horizontal touch swipe navigation (Provas -> Agenda -> Módulos)
+    await scoreInputs.nth(1).fill('3,6');
+    await page.waitForTimeout(100);
+
+    const targetText = await page.locator('#gs-targets-grid').textContent();
+    assert(targetText.includes('2,0 / 2,0'), `Expected live Exc target 2,0 / 2,0, got: ${targetText}`);
+    assert(targetText.includes('Garantido'), `Expected Bom Garantido in targets, got: ${targetText}`);
+
+    // Set absence limit via 1-tap chip (6) and add 1 absence inside sheet
+    await page.click('#gs-abs-limit-chips button:has-text("6")');
+    await page.click('#btn-gs-abs-inc');
+    await page.waitForTimeout(80);
+    await page.click('#btn-close-grade-sheet');
+    await page.waitForSelector('#modal-module-grades:not([open])');
+
+    // Switch to Faltas sub-tab and tap +1 absence + Undo
+    await page.click('#grades-subtab-seg [data-grades-sub="faltas"]');
+    await page.waitForTimeout(100);
+    await page.click('button[aria-label="Adicionar falta em Neurologia"]');
+    await page.waitForTimeout(150);
+    const neuroAbs = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.modules.find((m) => m.id === 'm-neuro')?.grading?.absences;
+    });
+    assert(neuroAbs === 1, `Expected Neurologia absences to be 1, got ${neuroAbs}`);
+
+    await page.waitForSelector('#toast-undo-btn:not([hidden])');
+    await page.click('#toast-undo-btn');
+    await page.waitForTimeout(120);
+    const neuroAbsAfterUndo = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.modules.find((m) => m.id === 'm-neuro')?.grading?.absences;
+    });
+    assert(neuroAbsAfterUndo === 0, `Expected Neurologia absences to restore to 0, got ${neuroAbsAfterUndo}`);
+
+    // 7. Horizontal touch swipe navigation (Notas -> Agenda -> Módulos)
     const cdpPage = await context.newCDPSession(page);
     async function swipeHorizontal(startX, endX, y = 420) {
       await cdpPage.send('Input.dispatchTouchEvent', {
@@ -482,6 +522,29 @@ async function run() {
     const xssTriggered = await page.evaluate(() => Boolean(window.__xss));
     assert(!xssTriggered, 'XSS script executed in lesson notes!');
     await page.click('#btn-close-lesson-view');
+
+    // 8b. Settings: New Semester safe flow (Backup + Reset + Undo restore)
+    await page.click('#btn-back-modulos');
+    await page.waitForSelector('#tab-modulos:not([hidden])');
+    await page.click('#btn-open-settings');
+    await page.waitForSelector('#modal-settings[open]');
+    await page.click('#btn-new-semester');
+    await page.waitForSelector('#modal-confirm[open]');
+    await page.click('#btn-confirm-ok');
+    await page.waitForTimeout(250);
+    const afterResetCount = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.modules.length;
+    });
+    assert(afterResetCount === 0, `Expected 0 modules after semester reset, got ${afterResetCount}`);
+    await page.waitForSelector('#toast-undo-btn:not([hidden])');
+    await page.click('#toast-undo-btn');
+    await page.waitForTimeout(150);
+    const afterUndoResetCount = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('meu_estudo_data_v1'));
+      return stored.modules.length;
+    });
+    assert(afterUndoResetCount === 4, `Undo failed to restore 4 modules after semester reset, got ${afterUndoResetCount}`);
 
     // 9. Desktop viewport check (1280x800)
     await page.setViewportSize({ width: 1280, height: 800 });

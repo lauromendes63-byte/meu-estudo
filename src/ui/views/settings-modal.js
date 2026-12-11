@@ -1,4 +1,5 @@
 import { validateBackupPayload } from '../../domain/storage-adapter.js';
+import { computeSemesterSummary } from '../../domain/grades-engine.js';
 import { getTodayStr } from '../../domain/dates.js';
 import { askConfirmation, wireDialogBackdropDismiss } from '../overlays.js';
 import { attachSheetDrag } from '../gestures.js';
@@ -12,9 +13,10 @@ export function createSettingsModal({ engine, router, updater }) {
 
   const statModulesEl = document.getElementById('stat-total-modules');
   const statLessonsEl = document.getElementById('stat-total-lessons');
-  const statExamsEl = document.getElementById('stat-total-exams');
+  const statAbsencesEl = document.getElementById('stat-total-absences');
   const btnExport = document.getElementById('btn-export-backup');
   const inputImport = document.getElementById('input-import-backup');
+  const btnNewSemester = document.getElementById('btn-new-semester');
   const versionLabelEl = document.getElementById('settings-version-label');
   const buildLabelEl = document.getElementById('settings-build-label');
   const updateStatusEl = document.getElementById('settings-update-status');
@@ -61,20 +63,53 @@ export function createSettingsModal({ engine, router, updater }) {
   btnClose?.addEventListener('click', close);
   attachSheetDrag({ surface: dragSurface, handle: dragHandle, onDismiss: close });
 
-  btnExport?.addEventListener('click', () => {
+  function downloadBackupFile(filenamePrefix = 'MeuEstudo_Backup') {
     const payload = engine.exportBackupPayload();
     const jsonStr = JSON.stringify(payload, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `MeuEstudo_Backup_${getTodayStr()}.json`;
+    link.download = `${filenamePrefix}_${getTodayStr()}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+  btnExport?.addEventListener('click', () => {
+    downloadBackupFile('MeuEstudo_Backup');
     vibrate(10);
     showToast('Backup JSON exportado');
+  });
+
+  btnNewSemester?.addEventListener('click', async () => {
+    const modCount = engine.state.modules.length;
+    const lesCount = engine.state.lessons.length;
+
+    if (modCount === 0 && lesCount === 0) {
+      showToast('O caderno já está zerado para começar um novo semestre.');
+      return;
+    }
+
+    const ok = await askConfirmation({
+      title: 'Iniciar novo semestre?',
+      message: `Vamos baixar primeiro o backup completo (${modCount} módulos e ${lesCount} aulas, com anotações, notas e faltas) e depois zerar o app para o próximo semestre.`,
+      confirmLabel: 'Baixar backup e zerar',
+      danger: true
+    });
+
+    if (!ok) return;
+
+    downloadBackupFile('MeuEstudo_Semestre');
+    const res = engine.resetAllForNewSemester();
+    router.switchTab('tab-modulos');
+    vibrate([12, 24, 12]);
+    await close();
+    showToast({
+      message: 'Backup salvo e app zerado para o novo semestre',
+      undoFn: res?.undo
+    });
   });
 
   inputImport?.addEventListener('change', (event) => {
@@ -125,9 +160,10 @@ export function createSettingsModal({ engine, router, updater }) {
   });
 
   function open() {
+    const summary = computeSemesterSummary(engine.state.modules);
     if (statModulesEl) statModulesEl.textContent = String(engine.state.modules.length);
     if (statLessonsEl) statLessonsEl.textContent = String(engine.state.lessons.length);
-    if (statExamsEl) statExamsEl.textContent = String(engine.state.exams.length);
+    if (statAbsencesEl) statAbsencesEl.textContent = String(summary.totalAbsences);
     if (versionLabelEl && updater) versionLabelEl.textContent = `v${updater.version}`;
     if (buildLabelEl && updater) buildLabelEl.textContent = updater.buildLabel;
     if (updater?.getInstallState) syncInstallUi(updater.getInstallState());

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Meu Estudo" />
-  <meta name="description" content="Caderno Pessoal de Estudos Médicos com Agenda de Revisões D+1, D+7 e D+30 e Gestão de Provas." />
+  <meta name="description" content="Caderno Pessoal de Estudos Médicos com Agenda de Revisões D+1, D+7 e D+30 e Controle de Notas e Faltas." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -99,13 +99,10 @@
         <div id="agenda-unstudied-wrap"></div>
       </section>
 
-      <!-- TAB 3: PROVAS -->
-      <section id="tab-provas" class="tab-pane" hidden aria-label="Provas">
-        <div id="exams-list"></div>
-        <button type="button" id="btn-open-create-exam" class="dashed-add-btn">
-          <span id="btn-exam-plus-icon" aria-hidden="true"></span>
-          <span>Nova prova</span>
-        </button>
+      <!-- TAB 3: NOTAS & FALTAS (Estilo 3 — Bento + Aba Faltas) -->
+      <section id="tab-notas" class="tab-pane" hidden aria-label="Notas e Faltas">
+        <div id="grades-subtab-seg" class="grades-sub-seg" role="tablist" aria-label="Alternar entre notas e faltas"></div>
+        <div id="grades-content-host"></div>
       </section>
     </main>
 
@@ -140,10 +137,10 @@
         <span>Agenda</span>
       </button>
 
-      <button type="button" class="nav-btn" data-tab="tab-provas">
-        <span class="nav-icon-wrap" id="nav-icon-provas"></span>
-        <span>Provas</span>
-        <span id="nav-provas-badge" class="nav-badge-count tabular-nums" hidden>0</span>
+      <button type="button" class="nav-btn" data-tab="tab-notas">
+        <span class="nav-icon-wrap" id="nav-icon-notas"></span>
+        <span>Notas</span>
+        <span id="nav-notas-badge" class="nav-badge-count tabular-nums" hidden>0</span>
       </button>
 
       <div class="nav-desk-footer">
@@ -199,20 +196,13 @@
 
         <div class="details-disclosure">
           <button type="button" id="btn-toggle-lesson-details" class="details-toggle-btn" aria-expanded="false">
-            <span id="lesson-details-label">Mais opções (anotações, prova, número)</span>
+            <span id="lesson-details-label">Mais opções (anotações, número)</span>
           </button>
 
           <div id="lesson-details-panel" class="details-body" hidden>
             <div class="field-group">
               <label class="field-label" for="lesson-number-input">Número da aula na sequência</label>
               <input type="number" id="lesson-number-input" class="field-input tabular-nums" min="1" max="999" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="lesson-exam-select">Vincular a uma prova (opcional)</label>
-              <select id="lesson-exam-select" class="field-select">
-                <option value="">Sem vínculo com prova</option>
-              </select>
             </div>
 
             <div class="field-group" style="margin-bottom: 0;">
@@ -298,55 +288,85 @@
   </dialog>
 
   <!-- =======================================================================
-       DIALOG: CRIAR / EDITAR PROVA MULTI-MÓDULO (#modal-exam)
+       DIALOG: NOTAS, METAS & FALTAS DO MÓDULO (#modal-module-grades)
        ======================================================================= -->
-  <dialog id="modal-exam" class="app-dialog" closedby="any" aria-labelledby="modal-exam-title">
+  <dialog id="modal-module-grades" class="app-dialog" closedby="any" aria-labelledby="gs-module-title">
     <div class="dialog-card">
       <div class="dialog-drag-area" data-dialog-drag><span class="dialog-grab"></span></div>
       <div class="dialog-header">
-        <h2 id="modal-exam-title" class="dialog-title">Nova prova</h2>
-        <button type="button" id="btn-close-modal-exam" class="dialog-close-txt">Fechar</button>
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <div id="gs-module-squircle"></div>
+          <div style="min-width: 0;">
+            <h2 id="gs-module-title" class="dialog-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Módulo</h2>
+            <div id="gs-module-subtitle" class="tabular-nums" style="font-size: 0.78rem; color: var(--ink-muted);"></div>
+          </div>
+        </div>
+        <button type="button" id="btn-close-grade-sheet" class="dialog-close-txt">Pronto</button>
       </div>
-      <form id="form-exam" class="dialog-body" novalidate>
-        <input type="hidden" id="exam-id-input" />
 
-        <div class="field-group">
-          <label class="field-label" for="exam-name-input">Nome da prova</label>
-          <input type="text" id="exam-name-input" class="field-input" placeholder="Ex.: N2 · Clínica Médica" autocomplete="off" />
+      <div class="dialog-body">
+        <div class="gs-hero">
+          <div id="gs-live-ring"></div>
+          <div class="gs-hero-text">
+            <span id="gs-live-concept" class="concept-pill concept-pill--neutral">Sem nota</span>
+            <div id="gs-live-hint" class="gs-hero-hint tabular-nums">Toque para configurar provas</div>
+          </div>
         </div>
 
-        <div class="field-group">
-          <div style="display: flex; justify-content: space-between; align-items: baseline;">
-            <label class="field-label" for="exam-date-input">Data da avaliação</label>
-            <span id="exam-date-friendly" style="font-size: 0.78rem; color: var(--acc); font-weight: 500;"></span>
+        <div id="gs-targets-grid" class="gs-targets-grid"></div>
+
+        <div id="gs-sim-box" class="gs-sim-box" hidden>
+          <div class="gs-sim-head">
+            <span id="gs-sim-title" class="gs-sim-title">Simular próxima avaliação</span>
+            <span id="gs-sim-result" class="concept-pill concept-pill--neutral tabular-nums">—</span>
           </div>
-          <div id="exam-date-presets" class="chips-wrap" style="margin-top: 0; margin-bottom: 8px;">
-            <button type="button" class="chip-btn" data-exam-days="1">Amanhã</button>
-            <button type="button" class="chip-btn" data-exam-days="7">+7 dias</button>
-            <button type="button" class="chip-btn" data-exam-days="14">+14 dias</button>
-            <button type="button" class="chip-btn" data-exam-days="30">+30 dias</button>
+          <div class="gs-sim-slider-row">
+            <input type="range" id="gs-sim-slider" class="gs-sim-slider" min="0" max="10" step="0.1" value="8.5" aria-label="Simular nota da avaliação" />
+            <span id="gs-sim-readout" class="gs-sim-readout tabular-nums">8,5 / 10,0</span>
           </div>
-          <input type="date" id="exam-date-input" class="field-input" />
+          <div class="gs-sim-actions">
+            <button type="button" id="btn-gs-apply-sim" class="gs-sim-apply-btn">Salvar nota</button>
+          </div>
         </div>
 
-        <div class="field-group">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span class="field-label" style="margin: 0;">Módulos da prova (multi-seleção)</span>
-            <button type="button" id="btn-exam-toggle-all-modules" class="exam-mod-toggle-btn">Todos</button>
-          </div>
-          <div id="exam-modules-selector" class="chips-wrap"></div>
+        <div class="gs-section">
+          <span class="field-label">Como a nota fecha</span>
+          <div id="gs-mode-seg" class="gs-mode-seg" role="group" aria-label="Modo de cálculo da nota"></div>
+          <div id="gs-mode-helper" class="gs-mode-helper tabular-nums"></div>
+          <div id="gs-presets-wrap" class="gs-presets-row" role="group" aria-label="Modelos rápidos de avaliação"></div>
         </div>
 
-        <div class="field-group">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span class="field-label" style="margin: 0;">Aulas do edital</span>
-            <span id="exam-selected-count" style="font-size: 0.78rem; color: var(--ink-muted);" class="tabular-nums">0 selecionadas</span>
-          </div>
-          <div id="exam-lessons-container" class="exam-checklist-scroll"></div>
+        <div class="gs-section">
+          <span class="field-label">Avaliações do módulo</span>
+          <div id="gs-assessments-list" class="gs-assess-card"></div>
+          <button type="button" id="btn-gs-add-assess" class="gs-add-assess-btn">+ Adicionar avaliação</button>
         </div>
 
-        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 6px;">Salvar prova</button>
-      </form>
+        <div id="gs-abs-section" class="gs-section" style="margin-bottom: 4px;">
+          <span class="field-label">Faltas e limite</span>
+          <div class="gs-abs-card">
+            <div class="gs-abs-top">
+              <div>
+                <div style="font-size: 0.88rem; font-weight: 500;">Faltas registradas</div>
+                <div id="gs-abs-status" class="gs-abs-status tabular-nums">0 faltas · Sem limite definido</div>
+              </div>
+              <div class="abs-stepper" role="group" aria-label="Ajustar faltas">
+                <button type="button" id="btn-gs-abs-dec" class="abs-step-btn" aria-label="Remover falta">−</button>
+                <span id="gs-abs-count" class="abs-step-val tabular-nums">0</span>
+                <button type="button" id="btn-gs-abs-inc" class="abs-step-btn" aria-label="Adicionar falta">+</button>
+              </div>
+            </div>
+
+            <div class="gs-abs-limit-row">
+              <span style="font-size: 0.78rem; color: var(--ink-muted);">Limite máximo de faltas</span>
+              <div class="gs-abs-limit-controls">
+                <div id="gs-abs-limit-chips" class="chips-wrap" style="margin: 0;"></div>
+                <input type="number" id="gs-abs-custom-limit" class="gs-abs-custom tabular-nums" min="1" max="99" placeholder="Outro" aria-label="Outro limite de faltas" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </dialog>
 
@@ -409,12 +429,12 @@
         <div class="settings-stats-row">
           <div class="settings-stat-box"><strong id="stat-total-modules" class="tabular-nums">0</strong><span>Módulos</span></div>
           <div class="settings-stat-box"><strong id="stat-total-lessons" class="tabular-nums">0</strong><span>Aulas</span></div>
-          <div class="settings-stat-box"><strong id="stat-total-exams" class="tabular-nums">0</strong><span>Provas</span></div>
+          <div class="settings-stat-box"><strong id="stat-total-absences" class="tabular-nums">0</strong><span>Faltas</span></div>
         </div>
 
         <div class="settings-row-card">
           <div style="font-size: 0.9rem; font-weight: 500;">Backup local (JSON)</div>
-          <div style="font-size: 0.8rem; color: var(--ink-muted); margin-top: 2px;">Seus dados atuais são preservados automaticamente e compatíveis com backups anteriores.</div>
+          <div style="font-size: 0.8rem; color: var(--ink-muted); margin-top: 2px;">Salva módulos, aulas, anotações, notas e faltas. Compatível com backups antigos.</div>
           <div style="display: flex; gap: 8px; margin-top: 12px;">
             <button type="button" id="btn-export-backup" class="btn-secondary" style="flex: 1;">Exportar</button>
             <label class="btn-secondary" style="flex: 1; cursor: pointer;">
@@ -422,6 +442,12 @@
               <input type="file" id="input-import-backup" accept="application/json,.json" hidden />
             </label>
           </div>
+        </div>
+
+        <div class="settings-row-card settings-semester-card">
+          <div style="font-size: 0.9rem; font-weight: 500;">Virada de semestre</div>
+          <div style="font-size: 0.8rem; color: var(--ink-muted); margin-top: 2px; line-height: 1.4;">Baixa automaticamente o backup completo deste semestre e zera o app para começar o próximo limpo — sem excluir módulo por módulo.</div>
+          <button type="button" id="btn-new-semester" class="btn-semester-reset">Baixar backup e iniciar novo semestre</button>
         </div>
 
         <div class="settings-row-card">
@@ -432,7 +458,7 @@
 
         <div class="settings-row-card" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
           <div>
-            <div style="font-size: 0.88rem; font-weight: 500;">Meu Estudo <span id="settings-version-label">v4.1.0</span></div>
+            <div style="font-size: 0.88rem; font-weight: 500;">Meu Estudo <span id="settings-version-label">v4.2.0</span></div>
             <div id="settings-build-label" style="font-size: 0.78rem; color: var(--ink-muted);"></div>
             <div id="settings-update-status" style="font-size: 0.76rem; color: var(--acc); margin-top: 2px;"></div>
           </div>

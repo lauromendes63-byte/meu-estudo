@@ -215,4 +215,37 @@ describe('createStudyEngine core domain workflows', () => {
     engine.setTheme('oceano-light');
     expect(engine.state.theme).toBe('oceano-light');
   });
+
+  it('tracks per-module absences, grades, and resets semester cleanly with undo', () => {
+    const engine = setupEngine();
+    const { mod } = engine.saveModule({ name: 'Ortopedia', iconKey: 'bone', colorKey: 'emerald' });
+    engine.saveLesson({ moduleId: mod.id, title: 'Fraturas' });
+
+    const absRes = engine.adjustModuleAbsences(mod.id, 1);
+    expect(absRes.absences).toBe(1);
+    absRes.undo();
+    expect(engine.getModule(mod.id).grading.absences).toBe(0);
+
+    engine.updateModuleGrading(mod.id, {
+      gradeMode: 'soma',
+      absences: 2,
+      maxAbsences: 6,
+      assessments: [
+        { id: 'a1', name: 'Prova 1', score: 3.5, maxPoints: 4 },
+        { id: 'a2', name: 'Prova 2', score: 3.5, maxPoints: 4 },
+        { id: 'a3', name: 'OSCE', score: null, maxPoints: 2 }
+      ]
+    });
+    expect(engine.getModule(mod.id).grading.assessments).toHaveLength(3);
+
+    const resetRes = engine.resetAllForNewSemester();
+    expect(resetRes.counts).toEqual({ modules: 1, lessons: 1 });
+    expect(engine.state.modules).toHaveLength(0);
+    expect(engine.state.lessons).toHaveLength(0);
+
+    resetRes.undo();
+    expect(engine.state.modules).toHaveLength(1);
+    expect(engine.state.lessons).toHaveLength(1);
+    expect(engine.getModule(mod.id).grading.absences).toBe(2);
+  });
 });

@@ -43,6 +43,13 @@
     --danger: #C53030;
     --danger-soft: rgba(197, 48, 48, 0.12);
 
+    --grade-exc: #0B7E68;
+    --grade-exc-soft: rgba(13, 139, 116, 0.13);
+    --grade-bom: #1E56A0;
+    --grade-bom-soft: rgba(30, 86, 160, 0.12);
+    --grade-reg: #B36B14;
+    --grade-reg-soft: rgba(196, 122, 24, 0.14);
+
     --stage-d1: #0D8B80;
     --stage-d7: #162654;
     --stage-d30: #6E4FD6;
@@ -120,6 +127,13 @@
     --success-soft: rgba(75, 227, 180, 0.16);
     --danger: #FF8A8A;
     --danger-soft: rgba(255, 138, 138, 0.17);
+
+    --grade-exc: #4BE3B4;
+    --grade-exc-soft: rgba(75, 227, 180, 0.16);
+    --grade-bom: #78B6FF;
+    --grade-bom-soft: rgba(120, 182, 255, 0.16);
+    --grade-reg: #FFC27A;
+    --grade-reg-soft: rgba(255, 194, 122, 0.17);
 
     --stage-d1: #6CD4FF;
     --stage-d7: #4BE3C8;

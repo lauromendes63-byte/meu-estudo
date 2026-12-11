@@ -1,4 +1,5 @@
 import { normalizeText } from './notes-parser.js';
+import { normalizeModuleGrading } from './grades-engine.js';
 
 export const STORAGE_KEY = 'meu_estudo_data_v1';
 export const VIEW_MODE_KEY = 'meu_estudo_view_mode_v2';
@@ -28,6 +29,7 @@ export function normalizeStateSnapshot(parsed) {
       name: String(m.name || 'Módulo'),
       iconKey: canonicalizeIconKey(m.iconKey, m.name),
       colorKey: String(m.colorKey || 'navy'),
+      grading: normalizeModuleGrading(m.grading),
       createdAt: Number(m.createdAt) || Date.now()
     }));
 

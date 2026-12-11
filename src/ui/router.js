@@ -11,12 +11,12 @@ export function createRouter({
   onDetailShown,
   onStudyPaneShown
 } = {}) {
-  const TAB_ORDER = ['tab-modulos', 'tab-estudo', 'tab-provas'];
+  const TAB_ORDER = ['tab-modulos', 'tab-estudo', 'tab-notas'];
   const panes = {
     'tab-modulos': () => document.getElementById('tab-modulos'),
     'tab-modulo-detail': () => document.getElementById('tab-modulo-detail'),
     'tab-estudo': () => document.getElementById('tab-estudo'),
-    'tab-provas': () => document.getElementById('tab-provas')
+    'tab-notas': () => document.getElementById('tab-notas')
   };
 
   let isHandlingPopState = false;

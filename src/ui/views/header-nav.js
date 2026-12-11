@@ -1,5 +1,6 @@
 import { APP_CREST_SVG, UI_ICONS } from '../../icons/medical-icons.js';
-import { daysDiff, formatHeaderDate } from '../../domain/dates.js';
+import { formatHeaderDate } from '../../domain/dates.js';
+import { computeSemesterSummary, formatGrade } from '../../domain/grades-engine.js';
 import { vibrate } from '../feedback.js';
 
 export function createHeaderNav({
@@ -19,7 +20,7 @@ export function createHeaderNav({
   const btnDeskAdd = document.getElementById('btn-desk-quick-add');
   const deskStatusEl = document.getElementById('nav-desk-status');
   const revDotEl = document.getElementById('nav-rev-dot');
-  const provasBadgeEl = document.getElementById('nav-provas-badge');
+  const notasBadgeEl = document.getElementById('nav-notas-badge');
   const metaThemeColor = document.getElementById('meta-theme-color');
 
   // Inject crisp SVG icons once
@@ -35,8 +36,7 @@ export function createHeaderNav({
   inject('nav-brand-crest', APP_CREST_SVG);
   inject('nav-icon-modulos', UI_ICONS.grid);
   inject('nav-icon-estudo', UI_ICONS.calendar);
-  inject('nav-icon-provas', UI_ICONS.flag);
-  inject('btn-exam-plus-icon', UI_ICONS.plus);
+  inject('nav-icon-notas', UI_ICONS.clipboardCheck);
 
   btnSearch?.addEventListener('click', () => {
     vibrate(8);
@@ -110,24 +110,30 @@ export function createHeaderNav({
     }
 
     if (fabAdd) {
-      fabAdd.hidden = !isDetail && activeTab === 'tab-provas';
+      fabAdd.hidden = !isDetail && activeTab === 'tab-notas';
     }
 
-    const todayStr = engine.getTodayStr();
     const pendingReviews = engine.getPendingReviews().length;
     const unstudiedCount = engine.state.lessons.filter((l) => !l.isStudied).length;
-    const upcomingExams = engine.state.exams.filter((e) => daysDiff(e.date, todayStr) >= 0).length;
+    const gradeSummary = computeSemesterSummary(engine.state.modules);
 
     if (kickerEl && titleEl) {
       if (activeTab === 'tab-estudo') {
         kickerEl.textContent = formatHeaderDate();
         titleEl.textContent = 'Agenda';
-      } else if (activeTab === 'tab-provas') {
-        kickerEl.textContent =
-          upcomingExams === 1
-            ? '1 avaliação no calendário'
-            : `${upcomingExams} avaliações no calendário`;
-        titleEl.textContent = 'Provas';
+      } else if (activeTab === 'tab-notas') {
+        const absLabel =
+          gradeSummary.totalAbsences === 1
+            ? '1 falta'
+            : `${gradeSummary.totalAbsences} faltas`;
+        if (gradeSummary.average !== null) {
+          kickerEl.textContent = `Média geral ${formatGrade(gradeSummary.average)} · ${absLabel}`;
+        } else {
+          const modCount = engine.state.modules.length;
+          const modLabel = modCount === 1 ? '1 módulo' : `${modCount} módulos`;
+          kickerEl.textContent = `${modLabel} · ${absLabel}`;
+        }
+        titleEl.textContent = 'Notas & Faltas';
       } else {
         const modCount = engine.state.modules.length;
         kickerEl.textContent =
@@ -152,9 +158,9 @@ export function createHeaderNav({
       revDotEl.hidden = pendingReviews === 0;
     }
 
-    if (provasBadgeEl) {
-      provasBadgeEl.textContent = String(upcomingExams);
-      provasBadgeEl.hidden = upcomingExams === 0;
+    if (notasBadgeEl) {
+      notasBadgeEl.textContent = String(gradeSummary.alertCount);
+      notasBadgeEl.hidden = gradeSummary.alertCount === 0;
     }
 
     const logicalTab = isDetail ? 'tab-modulos' : activeTab;

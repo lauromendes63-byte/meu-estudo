@@ -28,7 +28,6 @@ export function createLessonSheet({ engine, router }) {
   const detailsLabelEl = document.getElementById('lesson-details-label');
   const detailsPanel = document.getElementById('lesson-details-panel');
   const numberInput = document.getElementById('lesson-number-input');
-  const examSelect = document.getElementById('lesson-exam-select');
   const notesInput = document.getElementById('lesson-notes-input');
   const tagBtns = Array.from(document.querySelectorAll('[data-note-tag]'));
 
@@ -85,7 +84,6 @@ export function createLessonSheet({ engine, router }) {
     numberManuallyEdited = false;
     if (modId) {
       syncNextNumber(modId);
-      syncExamSelect(modId, examSelect?.value || '');
     }
     syncLiveHint();
     titleInput?.focus({ preventScroll: true });
@@ -98,7 +96,7 @@ export function createLessonSheet({ engine, router }) {
     if (detailsLabelEl) {
       detailsLabelEl.textContent = detailsOpen
         ? 'Ocultar opções extras'
-        : 'Mais opções (anotações, prova, número)';
+        : 'Mais opções (anotações, número)';
     }
   }
 
@@ -166,33 +164,6 @@ export function createLessonSheet({ engine, router }) {
     return { mod: getSelectedModule(), title: capFull, matchedPrefix: false };
   }
 
-  function syncExamSelect(moduleId, keepExamId = '') {
-    if (!examSelect) return;
-    const prev = keepExamId || examSelect.value || '';
-    clearChildren(examSelect);
-    examSelect.appendChild(el('option', { value: '', textContent: 'Sem vínculo com prova' }));
-
-    const exams = [...engine.state.exams].sort((a, b) => a.date.localeCompare(b.date));
-    for (const ex of exams) {
-      const modIds = engine.getExamModuleIds(ex);
-      if (moduleId && modIds.length > 0 && !modIds.includes(moduleId)) continue;
-      const modNames = modIds
-        .map((id) => engine.getModule(id)?.name)
-        .filter(Boolean)
-        .join(' + ');
-      examSelect.appendChild(
-        el('option', {
-          value: ex.id,
-          textContent: modNames ? `${ex.name} (${modNames})` : ex.name
-        })
-      );
-    }
-
-    if (prev && Array.from(examSelect.options).some((o) => o.value === prev)) {
-      examSelect.value = prev;
-    }
-  }
-
   function syncNextNumber(moduleId) {
     if (!numberInput || editingLessonId) return;
     const nextNum = moduleId ? engine.getNextLessonNumber(moduleId) : 1;
@@ -220,7 +191,6 @@ export function createLessonSheet({ engine, router }) {
             moduleLockedByContext = true;
             numberManuallyEdited = false;
             syncNextNumber(mod.id);
-            syncExamSelect(mod.id, examSelect?.value || '');
             syncLiveHint();
             titleInput?.focus({ preventScroll: true });
           }
@@ -243,7 +213,6 @@ export function createLessonSheet({ engine, router }) {
         if (!numberManuallyEdited) {
           syncNextNumber(activeMod.id);
         }
-        syncExamSelect(activeMod.id, examSelect?.value || '');
       }
     }
 
@@ -318,7 +287,6 @@ export function createLessonSheet({ engine, router }) {
     const isStudied = Boolean(studiedToggle?.checked);
     const desiredNumber = parseInt(numberInput?.value, 10);
     const hasCustomNum = Number.isFinite(desiredNumber) && desiredNumber >= 1;
-    const examId = examSelect?.value || null;
     const notes = notesInput?.value || '';
 
     const res = engine.saveLesson({
@@ -327,7 +295,7 @@ export function createLessonSheet({ engine, router }) {
       title: parsed.title,
       number: editingLessonId || numberManuallyEdited ? (hasCustomNum ? desiredNumber : undefined) : undefined,
       notes,
-      examId,
+      examId: null,
       isStudied
     });
 
@@ -355,7 +323,6 @@ export function createLessonSheet({ engine, router }) {
     if (titleInput) titleInput.value = '';
     if (notesInput) notesInput.value = '';
     syncNextNumber(targetMod.id);
-    syncExamSelect(targetMod.id, examId || '');
     renderModuleChips(targetMod.id);
     syncLiveHint();
 
@@ -406,7 +373,6 @@ export function createLessonSheet({ engine, router }) {
 
     setDetailsOpen(false);
     syncNextNumber(defaultMod?.id);
-    syncExamSelect(defaultMod?.id, '');
     renderModuleChips(defaultMod?.id);
     syncLiveHint();
 
@@ -438,7 +404,6 @@ export function createLessonSheet({ engine, router }) {
     if (studiedToggle) studiedToggle.checked = Boolean(lesson.isStudied);
 
     setDetailsOpen(true);
-    syncExamSelect(lesson.moduleId, lesson.examId || '');
     renderModuleChips(lesson.moduleId);
     syncLiveHint();
 

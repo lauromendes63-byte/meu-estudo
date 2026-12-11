@@ -1,5 +1,6 @@
 import { addDays, getTodayStr } from './dates.js';
 import { normalizeText } from './notes-parser.js';
+import { normalizeModuleGrading } from './grades-engine.js';
 import { canonicalizeIconKey, normalizeStateSnapshot, validateBackupPayload } from './storage-adapter.js';
 
 export const REVIEW_STAGES = ['d1', 'd7', 'd30'];
@@ -35,11 +36,12 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
     moduleLessonFilter: 'all',
     estudoModuleFilter: 'all',
     studySubTab: 'revisar',
+    gradesSubTab: 'notas',
     selectedAgendaDay: null,
     scrollPositions: {
       'tab-modulos': 0,
       'tab-estudo': 0,
-      'tab-provas': 0
+      'tab-notas': 0
     }
   };
 
@@ -412,6 +414,7 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
         name: trimmed,
         iconKey: canonicalIcon,
         colorKey: colorKey || 'navy',
+        grading: normalizeModuleGrading(null),
         createdAt: Date.now()
       };
       state.modules.push(mod);
@@ -670,6 +673,81 @@ export function createStudyEngine({ storageAdapter, todayFn = getTodayStr } = {}
 
       persist(isNew ? 'createExam' : 'updateExam');
       return { exam: this.getExam(targetExamId), isNew };
+    },
+
+    setGradesSubTab(subTab) {
+      const next = subTab === 'faltas' ? 'faltas' : 'notas';
+      if (state.gradesSubTab === next) return false;
+      state.gradesSubTab = next;
+      emit({ scope: 'grades', reason: 'gradesSubTab' });
+      return true;
+    },
+
+    adjustModuleAbsences(moduleId, delta) {
+      const mod = this.getModule(moduleId);
+      if (!mod || !delta) return null;
+      mod.grading = normalizeModuleGrading(mod.grading);
+      const prev = mod.grading.absences;
+      const next = Math.max(0, prev + delta);
+      if (next === prev) return null;
+      mod.grading.absences = next;
+      persist('adjustAbsences');
+      return {
+        mod,
+        absences: next,
+        undo: () => {
+          const target = this.getModule(moduleId);
+          if (!target) return;
+          target.grading = normalizeModuleGrading(target.grading);
+          target.grading.absences = prev;
+          persist('undoAdjustAbsences');
+        }
+      };
+    },
+
+    updateModuleGrading(moduleId, gradingPatch, { silent = false } = {}) {
+      const mod = this.getModule(moduleId);
+      if (!mod) return null;
+      const current = normalizeModuleGrading(mod.grading);
+      mod.grading = normalizeModuleGrading({
+        ...current,
+        ...(gradingPatch || {})
+      });
+      if (silent) {
+        storageAdapter?.saveData?.(state);
+        emit({ scope: 'grades-silent', reason: 'updateGrading', moduleId });
+      } else {
+        persist('updateGrading');
+      }
+      return { mod, grading: mod.grading };
+    },
+
+    resetAllForNewSemester() {
+      const prevModules = structuredClone(state.modules);
+      const prevLessons = structuredClone(state.lessons);
+      const prevExams = structuredClone(state.exams);
+      const counts = {
+        modules: prevModules.length,
+        lessons: prevLessons.length
+      };
+
+      state.modules = [];
+      state.lessons = [];
+      state.exams = [];
+      state.currentModuleId = null;
+      state.activeTab = 'tab-modulos';
+      state.gradesSubTab = 'notas';
+      persist('resetSemester');
+
+      return {
+        counts,
+        undo: () => {
+          state.modules = prevModules;
+          state.lessons = prevLessons;
+          state.exams = prevExams;
+          persist('undoResetSemester');
+        }
+      };
     },
 
     deleteExam(examId) {

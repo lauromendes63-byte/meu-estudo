@@ -2355,4 +2355,763 @@
     gap: 10px;
     margin-top: 18px;
   }
+
+  /* =========================================================================
+     ABA 3: NOTAS & FALTAS (ESTILO 3 — BENTO + ABA FALTAS)
+     ========================================================================= */
+  .grades-sub-seg {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    padding: 4px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+
+  .grades-seg-btn {
+    height: 38px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    user-select: none;
+    touch-action: manipulation;
+    transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast), transform var(--dur-fast);
+  }
+
+  .grades-seg-btn.is-active {
+    background: var(--acc);
+    color: var(--acc-fg);
+  }
+
+  .grades-seg-btn:active {
+    transform: scale(0.98);
+  }
+
+  .concept-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .concept-pill--exc {
+    background: var(--grade-exc-soft);
+    color: var(--grade-exc);
+  }
+
+  .concept-pill--bom {
+    background: var(--grade-bom-soft);
+    color: var(--grade-bom);
+  }
+
+  .concept-pill--reg {
+    background: var(--grade-reg-soft);
+    color: var(--grade-reg);
+  }
+
+  .concept-pill--ins {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .concept-pill--neutral {
+    background: var(--acc-soft);
+    color: var(--ink-secondary);
+  }
+
+  .grades-bento-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (min-width: 720px) {
+    .grades-bento-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+  }
+
+  .grades-bento-card {
+    padding: 14px 13px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    touch-action: manipulation;
+    transition: transform var(--dur-fast) var(--ease-out-expo), border-color var(--dur-fast);
+  }
+
+  .grades-bento-card:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .grades-bento-card:hover {
+      border-color: var(--acc-border);
+    }
+  }
+
+  .gb-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .gb-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: hsl(var(--h, 220) 68% var(--chip-l));
+  }
+
+  .gb-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .gb-mid {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .gb-ring .ring-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .gb-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .gb-abs {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .gb-abs.is-warn {
+    color: var(--grade-reg);
+    font-weight: 500;
+  }
+
+  .gb-abs.is-danger {
+    color: var(--danger);
+    font-weight: 500;
+  }
+
+  .gb-hint {
+    font-size: 0.75rem;
+    line-height: 1.32;
+    color: var(--ink-secondary);
+    font-weight: 400;
+    min-height: 2em;
+  }
+
+  /* Sub-aba Faltas */
+  .is-warn-txt {
+    color: var(--grade-reg);
+    font-weight: 500;
+  }
+
+  .abs-board-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .abs-board-card {
+    padding: 13px 14px;
+  }
+
+  .abs-board-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .abs-board-info {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .module-squircle--xs {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    padding: 6px;
+    flex-shrink: 0;
+  }
+
+  .abs-board-text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .abs-board-name {
+    font-size: 0.94rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .abs-board-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .abs-board-sub {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  .abs-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 13px;
+    background: var(--bg-surface-soft);
+    border: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .abs-step-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    background: var(--bg-surface-strong);
+    border: 1px solid var(--border-subtle);
+    touch-action: manipulation;
+    user-select: none;
+    transition: transform var(--dur-fast), background-color var(--dur-fast);
+  }
+
+  .abs-step-btn:active {
+    transform: scale(0.92);
+  }
+
+  .abs-step-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .abs-step-val {
+    min-width: 28px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .abs-bar-wrap {
+    margin-top: 11px;
+  }
+
+  .pbar {
+    display: block;
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--ring-track);
+    overflow: hidden;
+  }
+
+  .pbar-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    transition: width 260ms var(--ease-out-expo);
+  }
+
+  /* =========================================================================
+     DIALOG FLUIDO: NOTAS, METAS & FALTAS DO MÓDULO (#modal-module-grades)
+     ========================================================================= */
+  .gs-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-hero);
+    border: 1px solid var(--hero-border);
+    margin-bottom: 12px;
+  }
+
+  .gs-hero-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .gs-hero-hint {
+    font-size: 0.84rem;
+    color: var(--ink-secondary);
+    line-height: 1.35;
+  }
+
+  .gs-ring .ring-label {
+    font-size: 0.94rem;
+    font-weight: 600;
+  }
+
+  .gs-targets-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .gs-target-card {
+    padding: 10px 9px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .gs-target-label {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .gs-target-val {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .gs-target-val.is-exc { color: var(--grade-exc); }
+  .gs-target-val.is-bom { color: var(--grade-bom); }
+  .gs-target-val.is-reg { color: var(--grade-reg); }
+  .gs-target-val.is-muted { color: var(--ink-muted); }
+
+  .gs-target-sub {
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gs-sim-box {
+    padding: 13px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 16px;
+  }
+
+  .gs-sim-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .gs-sim-title {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .gs-sim-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gs-sim-slider {
+    flex: 1;
+    accent-color: var(--acc);
+    height: 6px;
+    cursor: pointer;
+  }
+
+  .gs-sim-readout {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    min-width: 68px;
+    text-align: right;
+  }
+
+  .gs-sim-actions {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .gs-sim-apply-btn {
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: var(--acc-soft);
+    color: var(--acc);
+    font-size: 0.79rem;
+    font-weight: 500;
+    touch-action: manipulation;
+    transition: transform var(--dur-fast), background-color var(--dur-fast);
+  }
+
+  .gs-sim-apply-btn:active {
+    transform: scale(0.96);
+  }
+
+  .gs-section {
+    margin-bottom: 16px;
+  }
+
+  .gs-mode-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    gap: 3px;
+  }
+
+  .gs-mode-btn {
+    height: 35px;
+    padding: 0 6px;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+  }
+
+  .gs-mode-btn.is-active {
+    background: var(--acc);
+    color: var(--acc-fg);
+  }
+
+  .gs-mode-helper {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    margin-top: 6px;
+    line-height: 1.35;
+  }
+
+  .gs-presets-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .gs-preset-chip {
+    font-size: 0.76rem;
+    padding: 5px 10px;
+  }
+
+  .gs-assess-card {
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .gs-empty-assess {
+    padding: 16px 14px;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  .gs-assess-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .gs-assess-row + .gs-assess-row {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .gs-assess-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .gs-assess-name-input {
+    width: 100%;
+    font-size: 0.94rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 3px 6px;
+    margin-left: -6px;
+    outline: none;
+    transition: border-color var(--dur-fast), background-color var(--dur-fast);
+  }
+
+  .gs-assess-name-input:focus {
+    border-color: var(--acc-border);
+    background: var(--bg-surface-strong);
+  }
+
+  .gs-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    width: fit-content;
+  }
+
+  .gs-meta-input {
+    width: 50px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-strong);
+    color: var(--ink-primary);
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 500;
+    outline: none;
+  }
+
+  .gs-meta-input:focus {
+    border-color: var(--acc);
+  }
+
+  .gs-meta-plain {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  .gs-assess-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .gs-score-input {
+    width: 68px;
+    height: 40px;
+    border-radius: 11px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-strong);
+    color: var(--ink-primary);
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 500;
+    outline: none;
+    transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  }
+
+  .gs-score-input:focus {
+    border-color: var(--acc);
+    box-shadow: 0 0 0 2px var(--acc-soft);
+  }
+
+  .gs-score-input::placeholder {
+    color: var(--ink-muted);
+    font-weight: 300;
+  }
+
+  .gs-remove-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    touch-action: manipulation;
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+  }
+
+  .gs-remove-btn .ui-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .gs-remove-btn:active {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .gs-remove-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+  }
+
+  .gs-add-assess-btn {
+    width: 100%;
+    height: 40px;
+    margin-top: 8px;
+    border-radius: 12px;
+    border: 1px dashed var(--border-strong);
+    background: transparent;
+    color: var(--acc);
+    font-size: 0.84rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    touch-action: manipulation;
+    transition: background-color var(--dur-fast), transform var(--dur-fast);
+  }
+
+  .gs-add-assess-btn:active {
+    transform: scale(0.98);
+    background: var(--acc-soft);
+  }
+
+  .gs-abs-card {
+    padding: 13px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .gs-abs-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .gs-abs-status {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .gs-abs-status.is-warn { color: var(--grade-reg); font-weight: 500; }
+  .gs-abs-status.is-danger { color: var(--danger); font-weight: 500; }
+
+  .gs-abs-limit-row {
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gs-abs-limit-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .gs-abs-custom {
+    width: 72px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-strong);
+    color: var(--ink-primary);
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 500;
+    outline: none;
+  }
+
+  .gs-abs-custom:focus {
+    border-color: var(--acc);
+  }
+
+  .gs-abs-limit-row .chip-btn.is-active {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--acc-fg);
+  }
+
+  /* Semester Reset Card in Settings */
+  .settings-semester-card {
+    border-color: var(--hero-border);
+  }
+
+  .btn-semester-reset {
+    width: 100%;
+    height: 44px;
+    margin-top: 10px;
+    border-radius: var(--radius-md);
+    background: var(--danger-soft);
+    border: 1px solid rgba(197, 48, 48, 0.28);
+    color: var(--danger);
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    touch-action: manipulation;
+    transition: transform var(--dur-fast), opacity var(--dur-fast);
+  }
+
+  .btn-semester-reset:active {
+    transform: scale(0.98);
+  }
 }
